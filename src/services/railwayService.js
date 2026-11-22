@@ -1957,23 +1957,68 @@ async function getAllTrainsForRoute(sourceCity, destCity) {
                 }
                 const runningDays = rDays.length === 7 ? ['Daily'] : (rDays.length === 0 ? ['Daily'] : rDays);
 
+                // 1. Extract authentic real-time IRCTC fares from f[41]
+                const CLASS_MAP = ['1A', '2A', '3A', 'CC', 'FC', 'SL', 'EC', '3E', '2S'];
+                const fareStr = f[41] || '';
+                const fareParts = fareStr.split(':');
+                const blocks = fareParts.slice(2);
+                const exactFares = {};
+
+                CLASS_MAP.forEach((cls, idx) => {
+                  const blk = blocks[idx];
+                  if (blk && blk !== ',,,,,') {
+                    const cost = parseInt(blk.split(',')[0], 10);
+                    if (cost && cost > 0) exactFares[cls] = cost;
+                  }
+                });
+
+                // Fallback official telescopic IRCTC tariff using exact route distance f[39]
+                const distKm = parseInt(f[39] || f[33] || '450', 10);
+                const calcTariff = (base, rate) => Math.max(base, Math.round((base + (distKm * rate)) / 5) * 5);
+                const tariffFallback = {
+                  '2S': calcTariff(45, 0.22),
+                  'SL': calcTariff(145, 0.40),
+                  '3E': calcTariff(420, 1.05),
+                  '3A': calcTariff(460, 1.15),
+                  'CC': calcTariff(360, 0.90),
+                  '2A': calcTariff(660, 1.65),
+                  '1A': calcTariff(1150, 2.75),
+                  'EC': calcTariff(1150, 2.75)
+                };
+
                 const classTokens = (f[62] || '').split('|').map(c => c.split(':')[0].trim()).filter(Boolean);
-                const validCodes = classTokens.length > 0 ? classTokens : ['SL', '3A', '2A'];
-                const distanceKm = parseInt(f[33]) || 500;
+                let availableCodes = Object.keys(exactFares);
+                if (availableCodes.length === 0) {
+                  availableCodes = classTokens.length > 0 ? classTokens : ['SL', '3A', '2A'];
+                }
 
-                const classes = validCodes.map(code => {
-                  let price = 345;
-                  let name = 'Sleeper';
-                  if (code === '2S') { price = 180; name = 'Second Sitting'; }
-                  else if (code === 'CC') { price = 610; name = 'AC Chair Car'; }
-                  else if (code === 'EC') { price = 1350; name = 'Executive Chair'; }
-                  else if (code === '3A' || code === '3E') { price = 930; name = '3-Tier AC'; }
-                  else if (code === '2A') { price = 1330; name = '2-Tier AC'; }
-                  else if (code === '1A') { price = 2250; name = 'First AC'; }
-                  else if (code === 'SL') { price = 345; name = 'Sleeper'; }
+                const classPriority = ['2S', 'SL', 'CC', '3E', '3A', '2A', '1A', 'EC', 'FC'];
+                availableCodes.sort((a, b) => {
+                  const ia = classPriority.indexOf(a);
+                  const ib = classPriority.indexOf(b);
+                  return (ia !== -1 ? ia : 99) - (ib !== -1 ? ib : 99);
+                });
 
+                const CLASS_NAMES = {
+                  '1A': 'First AC',
+                  '2A': '2-Tier AC',
+                  '3A': '3-Tier AC',
+                  '3E': '3 AC Economy',
+                  'CC': 'AC Chair Car',
+                  'EC': 'Executive Chair',
+                  'FC': 'First Class',
+                  'SL': 'Sleeper',
+                  '2S': 'Second Sitting'
+                };
+
+                const classes = availableCodes.map(code => {
+                  const price = exactFares[code] || tariffFallback[code] || 350;
+                  const name = CLASS_NAMES[code] || code;
                   return { code, name, price, seatStatus: 'AVAILABLE' };
                 });
+
+                // Pick the authentic base booking fare (e.g., Sleeper/2S/CC)
+                const basePrice = (classes.length > 0) ? classes[0].price : 350;
 
                 liveTrains.push({
                   trainNo,
@@ -1981,6 +2026,7 @@ async function getAllTrainsForRoute(sourceCity, destCity) {
                   departure: dep,
                   arrival: arr,
                   duration: dur,
+                  price: basePrice,
                   fromStation: `${f[6] || fromInfo.name} (${f[7] || fCode})`,
                   toStation: `${f[8] || toInfo.name} (${f[9] || tCode})`,
                   originStation: `${f[2] || fromInfo.name} (${f[3] || ''})`,

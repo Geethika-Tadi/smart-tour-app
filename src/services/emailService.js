@@ -61,12 +61,12 @@ const sendOtpEmail = async (toEmail, otp, userName = 'Traveler') => {
     <body>
       <div class="container">
         <div class="header">
-          <h1>✈️ SmartTour Verification</h1>
+          <h1>🔐 SmartTour 2-Step Verification</h1>
         </div>
         <div class="body">
           <p class="greeting">Hello <strong>${userName}</strong>,</p>
           <p style="color:#a8d8ea;font-size:14px;line-height:1.6;">
-            Thank you for registering on SmartTour. To activate your account and view live IRCTC trains & bookings, enter this 6-digit verification code:
+            Here is your 6-digit SmartTour 2-Step Verification Code to securely sign in to your account:
           </p>
           
           <div class="otp-container">

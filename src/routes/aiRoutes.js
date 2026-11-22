@@ -130,18 +130,27 @@ router.post('/transport', async (req, res, next) => {
     if (allTrainsData && allTrainsData.trains && allTrainsData.trains.length > 0) {
       realCardTrains = allTrainsData.trains.slice(0, 5).map((t, idx) => {
         const cleanName = (t.trainName || 'Express').replace(/^\d{5}\s*/, '').trim();
-        const classesStr = (t.classes && Array.isArray(t.classes) && t.classes.length > 0)
-          ? t.classes.map(c => c.code || c.name).join(' / ')
+        // Pick preferred starting fare: Sleeper -> 2S -> CC -> 3A or first available
+        const preferredClass = (t.classes || []).find(c => c.code === 'SL')
+          || (t.classes || []).find(c => c.code === '2S')
+          || (t.classes || []).find(c => c.code === 'CC')
+          || (t.classes || []).find(c => c.code === '3A')
+          || (t.classes && t.classes[0]);
+
+        const price = preferredClass ? preferredClass.price : (t.price || 350);
+
+        // Class breakdown with exact fares: e.g., "SL: ₹360 • 3A: ₹930 • 2A: ₹1,290"
+        const fareBreakdown = (t.classes && Array.isArray(t.classes) && t.classes.length > 0)
+          ? t.classes.map(c => `${c.code}: ₹${c.price.toLocaleString('en-IN')}`).join(' • ')
           : 'Sleeper / 3-Tier AC';
         const daysStr = Array.isArray(t.runningDays) ? t.runningDays.join(', ') : (t.runningDays || 'Daily');
-        const price = (t.classes && t.classes[0] && t.classes[0].price) ? t.classes[0].price : (t.price || 420);
 
         let tag = t.type || 'IRCTC Train';
         if (idx === 0) tag = 'Popular Pick';
 
         return {
           name: `${t.trainNo} ${cleanName}`,
-          subname: `${classesStr} – ${daysStr}`,
+          subname: `${fareBreakdown} – ${daysStr}`,
           duration: t.duration || '8h 30m',
           price: price,
           tag: tag,

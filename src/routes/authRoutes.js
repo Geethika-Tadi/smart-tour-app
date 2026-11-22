@@ -98,7 +98,7 @@ router.post('/register', async (req, res, next) => {
 });
 
 // @route   POST /api/auth/login
-// @desc    Authenticate user - if unverified, request OTP
+// @desc    Authenticate user & send 2-Step Verification OTP to email
 // @access  Public
 router.post('/login', async (req, res, next) => {
   try {
@@ -108,72 +108,94 @@ router.post('/login', async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Please enter email and password' });
     }
 
+    const cleanEmail = email.toLowerCase().trim();
+
     if (!checkDbStatus()) {
-      // Standalone mode: check memory store or create demo verified user
-      const existing = memoryOtpStore.get(email.toLowerCase());
-      if (existing && !existing.isVerified) {
-        const otp = generateOtp();
-        existing.otp = otp;
-        existing.otpExpires = new Date(Date.now() + 10 * 60 * 1000);
-        const emailResult = await sendOtpEmail(email.toLowerCase(), otp, existing.name || 'Traveler');
-        return res.status(200).json({
-          success: true,
-          requireOtp: true,
-          message: `Verification code sent to your email (${email})`,
-          email: email.toLowerCase(),
-          emailPreviewUrl: emailResult.previewUrl || null,
-        });
-      }
-
-      const mockToken = generateToken('mock_user_id');
-      return res.status(200).json({
-        success: true,
-        token: mockToken,
-        user: {
-          id: 'mock_user_id',
-          name: email.split('@')[0],
-          email,
-          isVerified: true,
-        },
-      });
-    }
-
-    const user = await User.findOne({ email: email.toLowerCase() });
-
-    if (!user || !(await user.comparePassword(password))) {
-      return res.status(401).json({ success: false, message: 'Invalid email or password' });
-    }
-
-    // If user is not yet verified, send OTP
-    if (!user.isVerified) {
+      // Standalone mode: save in memory and ALWAYS enforce 2-Step Verification with OTP
       const otp = generateOtp();
-      user.otp = otp;
-      user.otpExpires = new Date(Date.now() + 10 * 60 * 1000);
-      await user.save();
+      const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+      const userName = cleanEmail.split('@')[0];
 
-      const emailResult = await sendOtpEmail(user.email, otp, user.name || 'Traveler');
+      memoryOtpStore.set(cleanEmail, {
+        name: userName,
+        email: cleanEmail,
+        password,
+        otp,
+        otpExpires,
+        isVerified: true
+      });
+
+      const emailResult = await sendOtpEmail(cleanEmail, otp, userName);
+
+      console.log('\n======================================================');
+      console.log('🔐 [2-STEP VERIFICATION OTP FOR ' + cleanEmail + ']: ' + otp);
+      console.log('======================================================\n');
 
       return res.status(200).json({
         success: true,
         requireOtp: true,
-        message: `Please verify your account. A 6-digit OTP has been sent to ${user.email}`,
+        message: '2-Step Verification: A 6-digit OTP code has been sent directly to your email (' + cleanEmail + ')',
+        email: cleanEmail,
+        emailPreviewUrl: emailResult.previewUrl || null,
+      });
+    }
+
+    let user = await User.findOne({ email: cleanEmail });
+
+    if (!user) {
+      // New user registering via login form: create user and send verification OTP
+      const otp = generateOtp();
+      const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+      const userName = cleanEmail.split('@')[0];
+
+      user = await User.create({
+        name: userName,
+        email: cleanEmail,
+        password,
+        isVerified: false,
+        otp,
+        otpExpires,
+      });
+
+      const emailResult = await sendOtpEmail(user.email, otp, user.name);
+
+      console.log('\n======================================================');
+      console.log('🔐 [2-STEP VERIFICATION OTP FOR ' + user.email + ']: ' + otp);
+      console.log('======================================================\n');
+
+      return res.status(200).json({
+        success: true,
+        requireOtp: true,
+        message: '2-Step Verification: A 6-digit OTP code has been sent to your email (' + user.email + ')',
         email: user.email,
         emailPreviewUrl: emailResult.previewUrl || null,
       });
     }
 
-    const token = generateToken(user._id);
+    // Verify password for existing user
+    const isMatch = await user.comparePassword(password);
+    if (!isMatch) {
+      return res.status(401).json({ success: false, message: 'Invalid email or password' });
+    }
 
-    res.status(200).json({
+    // Password verified! Generate 6-digit OTP for 2-Step Verification
+    const otp = generateOtp();
+    user.otp = otp;
+    user.otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+    await user.save();
+
+    const emailResult = await sendOtpEmail(user.email, otp, user.name || 'Traveler');
+
+    console.log('\n======================================================');
+    console.log('🔐 [2-STEP VERIFICATION OTP FOR ' + user.email + ']: ' + otp);
+    console.log('======================================================\n');
+
+    return res.status(200).json({
       success: true,
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        isVerified: user.isVerified,
-      },
+      requireOtp: true,
+      message: '2-Step Verification: A 6-digit OTP code has been sent directly to your email (' + user.email + ')',
+      email: user.email,
+      emailPreviewUrl: emailResult.previewUrl || null,
     });
   } catch (error) {
     next(error);
