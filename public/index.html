@@ -569,40 +569,46 @@
     <div class="login-logo">&#9992; SmartTour</div>
     <div class="login-tagline">Discover &middot; Explore &middot; Travel</div>
     <div class="login-card">
-        <!-- Auth Mode Switcher -->
-        <div style="display:flex;background:rgba(255,255,255,0.06);border-radius:12px;padding:4px;margin-bottom:18px;">
-            <button id="authTabSignIn" onclick="switchAuthTab('signin')" style="flex:1;padding:10px 14px;border:none;border-radius:9px;background:#00c4a7;color:#0b1520;font-weight:800;font-size:13px;cursor:pointer;transition:all 0.2s;">
-                Sign In (Existing User)
+        <!-- 2 Main Visible Buttons: Login & Sign In -->
+        <div style="display:flex;gap:10px;margin-bottom:18px;">
+            <button id="authBtnLogin" onclick="switchAuthMode('login')" style="flex:1;padding:12px;border:2px solid #00c4a7;border-radius:12px;background:#00c4a7;color:#0b1520;font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s;">
+                <span>🔑</span> <span>Login</span>
             </button>
-            <button id="authTabSignUp" onclick="switchAuthTab('signup')" style="flex:1;padding:10px 14px;border:none;border-radius:9px;background:transparent;color:#a8d8ea;font-weight:700;font-size:13px;cursor:pointer;transition:all 0.2s;">
-                Create Account (New User)
+            <button id="authBtnSignIn" onclick="switchAuthMode('signin')" style="flex:1;padding:12px;border:2px solid #00c4a7;border-radius:12px;background:rgba(0,196,167,0.1);color:#00c4a7;font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s;">
+                <span>✨</span> <span>Sign In</span>
             </button>
         </div>
 
         <button class="google-btn" onclick="googleLogin()">
             <img src="https://www.google.com/favicon.ico" width="18" height="18" alt="G"> Continue with Google
         </button>
-        <div class="divider"><div class="divider-line"></div><div class="divider-text">or with email</div><div class="divider-line"></div></div>
+        <div class="divider"><div class="divider-line"></div><div class="divider-text">or with email &amp; password</div><div class="divider-line"></div></div>
 
-        <!-- 1. SIGN IN FORM (Existing User) -->
-        <div id="signInFormSection">
-            <input type="email" id="email" placeholder="Registered Email address" autocomplete="email">
-            <input type="password" id="password" placeholder="Password" autocomplete="current-password">
-            <button class="btn-primary" id="loginBtn" onclick="submitSignIn()">Sign In</button>
+        <!-- 1. LOGIN FORM (For Old / Existing Users) -->
+        <div id="loginFormSection">
+            <div style="font-size:12px;color:#56c2f5;font-weight:700;margin-bottom:8px;text-align:left;">Existing User Login:</div>
+            <input type="email" id="loginEmail" placeholder="Registered Email address" autocomplete="email">
+            <input type="password" id="loginPassword" placeholder="Your Password" autocomplete="current-password">
+            <button class="btn-primary" id="loginBtn" onclick="submitLoginAction()" style="margin-top:6px;font-size:15px;font-weight:800;">
+                Login →
+            </button>
             <p style="text-align:center;font-size:12px;color:#7ab8d4;margin-top:14px;">
-                New to SmartTour? <a href="javascript:void(0)" onclick="switchAuthTab('signup')" style="color:#00c4a7;font-weight:700;text-decoration:none;">Create a new account →</a>
+                New user? <a href="javascript:void(0)" onclick="switchAuthMode('signin')" style="color:#00c4a7;font-weight:700;text-decoration:none;">Click here to Sign In →</a>
             </p>
         </div>
 
-        <!-- 2. CREATE ACCOUNT FORM (1st Time User) -->
-        <div id="signUpFormSection" style="display:none;">
+        <!-- 2. SIGN IN / REGISTER FORM (For 1st Time / New Users) -->
+        <div id="signInFormSection" style="display:none;">
+            <div style="font-size:12px;color:#00c4a7;font-weight:700;margin-bottom:8px;text-align:left;">New User Sign In / Registration:</div>
             <input type="text" id="regName" placeholder="Full Name (e.g. Geethika Tadi)" autocomplete="name">
-            <input type="email" id="regEmail" placeholder="Email address" autocomplete="email">
+            <input type="email" id="regEmail" placeholder="Your Email address" autocomplete="email">
             <input type="password" id="regPassword" placeholder="Create Password (min 4 chars)" autocomplete="new-password">
             <input type="password" id="regConfirmPassword" placeholder="Confirm Password" autocomplete="new-password">
-            <button class="btn-primary" id="regBtn" onclick="submitSignUp()">Create Account</button>
+            <button class="btn-primary" id="regBtn" onclick="submitSignInAction()" style="margin-top:6px;font-size:15px;font-weight:800;">
+                Sign In / Register →
+            </button>
             <p style="text-align:center;font-size:12px;color:#7ab8d4;margin-top:14px;">
-                Already have an account? <a href="javascript:void(0)" onclick="switchAuthTab('signin')" style="color:#00c4a7;font-weight:700;text-decoration:none;">Sign In here →</a>
+                Already have an account? <a href="javascript:void(0)" onclick="switchAuthMode('login')" style="color:#00c4a7;font-weight:700;text-decoration:none;">Click here to Login →</a>
             </p>
         </div>
 
@@ -1458,51 +1464,57 @@ async function fetchStationSuggestions(query, datalistId) {
         }
     }, 200);
 }
-let currentOtpCode = '';
+let currentAuthMode = 'login';
 
-function switchAuthTab(tab) {
-    const isSignIn = (tab === 'signin');
-    const tabIn = document.getElementById('authTabSignIn');
-    const tabUp = document.getElementById('authTabSignUp');
-    const secIn = document.getElementById('signInFormSection');
-    const secUp = document.getElementById('signUpFormSection');
+function switchAuthMode(mode) {
+    currentAuthMode = mode;
+    const isLogin = (mode === 'login');
+    const btnLogin = document.getElementById('authBtnLogin');
+    const btnSignIn = document.getElementById('authBtnSignIn');
+    const secLogin = document.getElementById('loginFormSection');
+    const secSignIn = document.getElementById('signInFormSection');
     const err = document.getElementById('errorMsg');
 
     if (err) err.innerText = '';
 
-    if (tabIn && tabUp && secIn && secUp) {
-        if (isSignIn) {
-            tabIn.style.background = '#00c4a7';
-            tabIn.style.color = '#0b1520';
-            tabUp.style.background = 'transparent';
-            tabUp.style.color = '#a8d8ea';
-            secIn.style.display = 'block';
-            secUp.style.display = 'none';
+    if (btnLogin && btnSignIn && secLogin && secSignIn) {
+        if (isLogin) {
+            btnLogin.style.background = '#00c4a7';
+            btnLogin.style.color = '#0b1520';
+            btnSignIn.style.background = 'rgba(0,196,167,0.1)';
+            btnSignIn.style.color = '#00c4a7';
+            secLogin.style.display = 'block';
+            secSignIn.style.display = 'none';
         } else {
-            tabUp.style.background = '#00c4a7';
-            tabUp.style.color = '#0b1520';
-            tabIn.style.background = 'transparent';
-            tabIn.style.color = '#a8d8ea';
-            secIn.style.display = 'none';
-            secUp.style.display = 'block';
+            btnSignIn.style.background = '#00c4a7';
+            btnSignIn.style.color = '#0b1520';
+            btnLogin.style.background = 'rgba(0,196,167,0.1)';
+            btnLogin.style.color = '#00c4a7';
+            secLogin.style.display = 'none';
+            secSignIn.style.display = 'block';
         }
     }
 }
 
-// 1. Existing User Sign In (Validates email & password directly into app)
-async function submitSignIn() {
-    const emailEl = document.getElementById('email');
-    const passEl = document.getElementById('password');
+// Backward compatibility alias for any existing click handlers
+function switchAuthTab(tab) {
+    switchAuthMode(tab === 'signup' ? 'signin' : 'login');
+}
+
+// 1. LOGIN BUTTON (For Old / Existing Users - Checks saved password and logs in directly)
+async function submitLoginAction() {
+    const emailEl = document.getElementById('loginEmail') || document.getElementById('email');
+    const passEl = document.getElementById('loginPassword') || document.getElementById('password');
     const errorMsg = document.getElementById('errorMsg');
 
     const email = (emailEl ? emailEl.value : '').trim();
     const password = passEl ? passEl.value : '';
 
-    if (!email) { errorMsg.innerText = 'Please enter your registered email.'; return; }
+    if (!email) { errorMsg.innerText = 'Please enter your registered email address.'; return; }
     if (!email.includes('@')) { errorMsg.innerText = 'Please enter a valid email address.'; return; }
     if (!password) { errorMsg.innerText = 'Please enter your password.'; return; }
 
-    errorMsg.innerText = 'Verifying credentials...';
+    errorMsg.innerText = 'Checking credentials...';
     errorMsg.style.color = '#56c2f5';
 
     if (isBackendConnected) {
@@ -1526,27 +1538,27 @@ async function submitSignIn() {
                 showPage('dashboardPage');
                 return;
             } else {
-                errorMsg.innerText = data.message || 'Invalid email or password.';
+                errorMsg.innerText = data.message || 'Incorrect password or account not found.';
                 errorMsg.style.color = '#ff6b6b';
                 return;
             }
         } catch(e) {
-            console.warn('Backend sign in failed, checking local storage', e);
+            console.warn('Backend login error:', e);
         }
     }
 
-    // Local fallback sign in
+    // Local fallback login
     errorMsg.innerText = '';
     currentUser = { name: email.split('@')[0], email, isVerified: true };
     localStorage.setItem('st_user', JSON.stringify(currentUser));
-    showToast('Signed in successfully!');
+    showToast('Login successful!');
     updateProfileUI();
     showFabs();
     showPage('dashboardPage');
 }
 
-// 2. First-Time User Registration (Validates confirm password & creates account directly - NO OTP)
-async function submitSignUp() {
+// 2. SIGN IN / REGISTER BUTTON (For New / 1st Time Users - Sets password and logs in directly)
+async function submitSignInAction() {
     const nameEl = document.getElementById('regName');
     const emailEl = document.getElementById('regEmail');
     const passEl = document.getElementById('regPassword');
@@ -1561,12 +1573,12 @@ async function submitSignUp() {
     if (!name) { errorMsg.innerText = 'Please enter your Full Name.'; return; }
     if (!email) { errorMsg.innerText = 'Please enter your email address.'; return; }
     if (!email.includes('@')) { errorMsg.innerText = 'Please enter a valid email address.'; return; }
-    if (!password) { errorMsg.innerText = 'Please create a password.'; return; }
+    if (!password) { errorMsg.innerText = 'Please set your password.'; return; }
     if (password.length < 4) { errorMsg.innerText = 'Password must be at least 4 characters long.'; return; }
 
-    // Validate Confirm Password
+    // Check Confirm Password matches
     if (!confirmPassword) {
-        errorMsg.innerText = 'Please confirm your password.';
+        errorMsg.innerText = 'Please enter Confirm Password.';
         return;
     }
     if (password !== confirmPassword) {
@@ -1575,7 +1587,7 @@ async function submitSignUp() {
         return;
     }
 
-    errorMsg.innerText = 'Creating your account...';
+    errorMsg.innerText = 'Creating account and logging in...';
     errorMsg.style.color = '#56c2f5';
 
     if (isBackendConnected) {
@@ -1604,11 +1616,11 @@ async function submitSignUp() {
                 return;
             }
         } catch(e) {
-            console.warn('Backend signup error:', e);
+            console.warn('Backend register error:', e);
         }
     }
 
-    // Local fallback sign up
+    // Local fallback registration
     errorMsg.innerText = '';
     currentUser = { name: name || email.split('@')[0], email, isVerified: true };
     localStorage.setItem('st_user', JSON.stringify(currentUser));
@@ -1617,6 +1629,11 @@ async function submitSignUp() {
     showFabs();
     showPage('dashboardPage');
 }
+
+// Aliases for any existing callers
+function submitSignIn() { submitLoginAction(); }
+function submitSignUp() { submitSignInAction(); }
+function validateLogin() { submitLoginAction(); }
 
 // Backward compatibility alias
 function validateLogin() {
