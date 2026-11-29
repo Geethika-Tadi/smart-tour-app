@@ -24,7 +24,7 @@ const generateOtp = () => {
 const memoryUserStore = new Map();
 
 // @route   POST /api/auth/register
-// @desc    Register a new (1st time) user, validate confirm password & dispatch OTP
+// @desc    Register a new (1st time) user, validate confirm password & dispatch OTP strictly to email
 // @access  Public
 router.post('/register', async (req, res, next) => {
   try {
@@ -71,17 +71,12 @@ router.post('/register', async (req, res, next) => {
 
       const emailResult = await sendOtpEmail(cleanEmail, otp, userName);
 
-      console.log('\n======================================================');
-      console.log(`🔐 [REGISTRATION OTP FOR ${cleanEmail}]: ${otp}`);
-      console.log('======================================================\n');
-
       return res.status(200).json({
         success: true,
         requireOtp: true,
-        message: `Verification code sent for ${cleanEmail}`,
+        message: `A 6-digit verification code has been dispatched directly to ${cleanEmail}. Please check your inbox and spam folder.`,
         email: cleanEmail,
-        otpCode: otp,
-        emailPreviewUrl: emailResult.previewUrl || null,
+        emailSent: emailResult.sent,
       });
     }
 
@@ -106,7 +101,6 @@ router.post('/register', async (req, res, next) => {
         otpExpires,
       });
     } else {
-      // User created earlier but unverified: update details and issue fresh OTP
       user.name = userName;
       user.password = password;
       user.otp = otp;
@@ -116,17 +110,12 @@ router.post('/register', async (req, res, next) => {
 
     const emailResult = await sendOtpEmail(user.email, otp, user.name);
 
-    console.log('\n======================================================');
-    console.log(`🔐 [REGISTRATION OTP FOR ${user.email}]: ${otp}`);
-    console.log('======================================================\n');
-
     return res.status(200).json({
       success: true,
       requireOtp: true,
-      message: `Verification code sent for ${user.email}`,
+      message: `A 6-digit verification code has been sent directly to ${user.email}. Please check your inbox and spam folder.`,
       email: user.email,
-      otpCode: otp,
-      emailPreviewUrl: emailResult.previewUrl || null,
+      emailSent: emailResult.sent,
     });
   } catch (error) {
     next(error);
@@ -243,7 +232,7 @@ router.post('/verify-otp', async (req, res, next) => {
       }
 
       if (stored.otp !== cleanOtp) {
-        return res.status(400).json({ success: false, message: 'Invalid OTP code. Please check and re-enter.' });
+        return res.status(400).json({ success: false, message: 'Invalid OTP code. Please check your email and re-enter.' });
       }
 
       stored.isVerified = true;
@@ -268,11 +257,11 @@ router.post('/verify-otp', async (req, res, next) => {
     }
 
     if (!user.otp || user.otp !== cleanOtp) {
-      return res.status(400).json({ success: false, message: 'Invalid OTP code. Please check and try again.' });
+      return res.status(400).json({ success: false, message: 'Invalid OTP code. Please check your email and try again.' });
     }
 
     if (user.otpExpires && user.otpExpires < Date.now()) {
-      return res.status(400).json({ success: false, message: 'OTP has expired. Please request a new one.' });
+      return res.status(400).json({ success: false, message: 'OTP has expired. Please click Resend OTP.' });
     }
 
     user.isVerified = true;
@@ -323,9 +312,8 @@ router.post('/resend-otp', async (req, res, next) => {
       const emailResult = await sendOtpEmail(cleanEmail, otp, stored.name);
       return res.status(200).json({
         success: true,
-        message: `New verification code generated for ${cleanEmail}`,
-        otpCode: otp,
-        emailPreviewUrl: emailResult.previewUrl || null,
+        message: `New verification code dispatched to ${cleanEmail}. Please check your inbox / spam.`,
+        emailSent: emailResult.sent,
       });
     }
 
@@ -342,9 +330,8 @@ router.post('/resend-otp', async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: `New verification code sent to ${user.email}`,
-      otpCode: otp,
-      emailPreviewUrl: emailResult.previewUrl || null,
+      message: `New verification code dispatched to ${user.email}. Please check your inbox / spam.`,
+      emailSent: emailResult.sent,
     });
   } catch (error) {
     next(error);

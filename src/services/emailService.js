@@ -5,26 +5,40 @@ let transporter = null;
 const initTransporter = async () => {
   if (process.env.SMTP_USER && process.env.SMTP_PASS) {
     try {
-      transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST || 'smtp.gmail.com',
-        port: process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT) : 587,
-        secure: process.env.SMTP_SECURE === 'true',
-        auth: {
-          user: process.env.SMTP_USER,
-          pass: process.env.SMTP_PASS,
-        },
-      });
-      console.log(`📧 [EmailService] Connected to SMTP server (${process.env.SMTP_USER})`);
+      const cleanPass = process.env.SMTP_PASS.replace(/\s+/g, '');
+      const userEmail = process.env.SMTP_USER.trim();
+      const isGmail = userEmail.includes('@gmail.com') || (process.env.SMTP_HOST || '').includes('gmail');
+
+      const config = isGmail
+        ? {
+            service: 'gmail',
+            auth: {
+              user: userEmail,
+              pass: cleanPass,
+            },
+          }
+        : {
+            host: process.env.SMTP_HOST || 'smtp.gmail.com',
+            port: process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT) : 587,
+            secure: process.env.SMTP_SECURE === 'true',
+            auth: {
+              user: userEmail,
+              pass: cleanPass,
+            },
+          };
+
+      transporter = nodemailer.createTransport(config);
+      console.log(`📧 [EmailService] Authenticated with SMTP server (${userEmail})`);
       return;
     } catch (e) {
       console.warn(`⚠️ [EmailService] SMTP init error: ${e.message}`);
     }
   }
 
-  // Fallback: Try Ethereal with a strict 2-second timeout; if slow, fallback to jsonTransport
+  // Fallback for local testing if SMTP env vars are not set
   try {
     const testPromise = nodemailer.createTestAccount();
-    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Ethereal timeout')), 2000));
+    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Ethereal timeout')), 3000));
     const testAccount = await Promise.race([testPromise, timeoutPromise]);
 
     transporter = nodemailer.createTransport({
@@ -36,9 +50,8 @@ const initTransporter = async () => {
         pass: testAccount.pass,
       },
     });
-    console.log(`📧 [EmailService] Provisioned Ethereal test inbox: ${testAccount.user}`);
+    console.log(`📧 [EmailService] Test mode active (Set SMTP_USER & SMTP_PASS for live Gmail)`);
   } catch (err) {
-    console.warn(`⚠️ [EmailService] Ethereal skipped/timeout (${err.message}), using instant local delivery.`);
     transporter = nodemailer.createTransport({ jsonTransport: true });
   }
 };
@@ -88,7 +101,7 @@ const sendOtpEmail = async (toEmail, otp, userName = 'Traveler') => {
             </div>
 
             <p class="note">
-              If you did not make this request, please ignore this email. Never share your OTP with anyone.
+              Please enter this code on the verification screen to activate your account. If you did not make this request, please ignore this email. Never share your OTP with anyone.
             </p>
           </div>
           <div class="footer">
@@ -99,39 +112,33 @@ const sendOtpEmail = async (toEmail, otp, userName = 'Traveler') => {
       </html>
     `;
 
+    const senderEmail = process.env.SMTP_USER || 'no-reply@smarttour.in';
     const mailOptions = {
-      from: process.env.SMTP_FROM || '"SmartTour Verification" <no-reply@smarttour.in>',
+      from: `"SmartTour India" <${senderEmail}>`,
       to: toEmail,
       subject: `🔐 ${otp} is your SmartTour Verification Code`,
-      text: `Hello ${userName},\n\nYour verification code is: ${otp}.\n\nIt is valid for 10 minutes.\n\nSmartTour Team`,
+      text: `Hello ${userName},\n\nYour 6-digit verification code is: ${otp}\n\nIt is valid for 10 minutes.\n\nSmartTour Team`,
       html: htmlContent,
     };
 
     const sendTask = transporter.sendMail(mailOptions);
-    const timeoutTask = new Promise((_, reject) => setTimeout(() => reject(new Error('Email send timed out')), 2500));
+    const timeoutTask = new Promise((_, reject) => setTimeout(() => reject(new Error('Email dispatch timed out (12s)')), 12000));
 
     const info = await Promise.race([sendTask, timeoutTask]);
     console.log(`\n======================================================`);
-    console.log(`✉️ [OTP Email Sent Successfully]`);
-    console.log(`Recipient: ${toEmail} | OTP: ${otp}`);
-    console.log(`MessageId: ${info.messageId}`);
-    const previewUrl = nodemailer.getTestMessageUrl(info);
-    if (previewUrl) {
-      console.log(`🔗 Ethereal Live Email Web Preview: ${previewUrl}`);
-    }
+    console.log(`✉️ [OTP Email Dispatched to Inbox]`);
+    console.log(`Recipient: ${toEmail} | MessageId: ${info.messageId}`);
     console.log(`======================================================\n`);
 
     return {
       sent: true,
       messageId: info.messageId,
-      previewUrl: previewUrl || null,
     };
   } catch (error) {
-    console.warn(`⚠️ [EmailService] Notice: ${error.message}. OTP code generated for user: ${otp}`);
+    console.error(`❌ [EmailService Error] Failed to send email to ${toEmail}: ${error.message}`);
     return {
       sent: false,
       error: error.message,
-      previewUrl: null
     };
   }
 };

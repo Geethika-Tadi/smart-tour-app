@@ -1612,9 +1612,8 @@ function validateLogin() {
 }
 
 // ============ OTP FLOW FUNCTIONS ============
-function openOtpModal(email, previewUrl, otpCode) {
+function openOtpModal(email, previewUrl) {
     pendingOtpEmail = email;
-    currentOtpCode = otpCode || '';
 
     document.getElementById('otpTargetEmail').innerText = email;
     document.getElementById('otpErrorMsg').innerText = '';
@@ -1623,16 +1622,6 @@ function openOtpModal(email, previewUrl, otpCode) {
     for (let i = 0; i < 6; i++) {
         const inp = document.getElementById(`otp-${i}`);
         if (inp) inp.value = '';
-    }
-
-    // Display OTP Code Badge for instant auto-fill / preview
-    const badgeCard = document.getElementById('otpCodeDisplayCard');
-    const badgeText = document.getElementById('otpCodeBadge');
-    if (badgeCard && badgeText && currentOtpCode) {
-        badgeText.innerText = currentOtpCode;
-        badgeCard.style.display = 'block';
-    } else if (badgeCard) {
-        badgeCard.style.display = 'none';
     }
 
     // Live preview link if running with Ethereal email testing
@@ -1649,15 +1638,6 @@ function openOtpModal(email, previewUrl, otpCode) {
         const first = document.getElementById('otp-0');
         if (first) first.focus();
     }, 200);
-}
-
-function fillAndSubmitOtp() {
-    if (!currentOtpCode || currentOtpCode.length !== 6) return;
-    for (let i = 0; i < 6; i++) {
-        const inp = document.getElementById(`otp-${i}`);
-        if (inp) inp.value = currentOtpCode[i];
-    }
-    submitOtpVerification();
 }
 
 function handleOtpInput(index, event) {
