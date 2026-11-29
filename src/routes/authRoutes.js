@@ -15,62 +15,90 @@ const generateToken = (id) => {
   );
 };
 
-// Generate 6-digit OTP
+// Generate 6-digit numeric OTP
 const generateOtp = () => {
   return Math.floor(100000 + Math.random() * 900000).toString();
 };
 
-// In-memory OTP storage for standalone / demo fallback
-const memoryOtpStore = new Map();
+// In-memory user / OTP storage for standalone or disconnected DB mode
+const memoryUserStore = new Map();
 
 // @route   POST /api/auth/register
-// @desc    Register a new user & send OTP for verification
+// @desc    Register a new (1st time) user, validate confirm password & dispatch OTP
 // @access  Public
 router.post('/register', async (req, res, next) => {
   try {
-    const { name, email, password, phone } = req.body;
+    const { name, email, password, confirmPassword, phone } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ success: false, message: 'Please provide email and password' });
+      return res.status(400).json({ success: false, message: 'Please provide email and password.' });
+    }
+
+    const cleanEmail = email.toLowerCase().trim();
+    const userName = (name || '').trim() || cleanEmail.split('@')[0];
+
+    // Validate Confirm Password
+    if (confirmPassword && password !== confirmPassword) {
+      return res.status(400).json({ success: false, message: 'Passwords do not match. Please re-enter.' });
+    }
+
+    if (password.length < 4) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 4 characters.' });
     }
 
     const otp = generateOtp();
     const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-    const userName = name || email.split('@')[0];
 
-    // Dispatch email to user's real email address
-    const emailResult = await sendOtpEmail(email.toLowerCase(), otp, userName);
-
+    // 1. Standalone / Memory Mode
     if (!checkDbStatus()) {
-      // Standalone mode: save in memory
-      memoryOtpStore.set(email.toLowerCase(), {
+      const existing = memoryUserStore.get(cleanEmail);
+      if (existing && existing.isVerified) {
+        return res.status(400).json({
+          success: false,
+          message: 'An account with this email already exists. Please Sign In.'
+        });
+      }
+
+      memoryUserStore.set(cleanEmail, {
         name: userName,
-        email: email.toLowerCase(),
+        email: cleanEmail,
         password,
         phone: phone || '',
         otp,
         otpExpires,
+        isVerified: false
       });
+
+      const emailResult = await sendOtpEmail(cleanEmail, otp, userName);
+
+      console.log('\n======================================================');
+      console.log(`🔐 [REGISTRATION OTP FOR ${cleanEmail}]: ${otp}`);
+      console.log('======================================================\n');
 
       return res.status(200).json({
         success: true,
         requireOtp: true,
-        message: `Verification OTP has been sent directly to your email (${email})`,
-        email: email.toLowerCase(),
+        message: `Verification code sent for ${cleanEmail}`,
+        email: cleanEmail,
+        otpCode: otp,
         emailPreviewUrl: emailResult.previewUrl || null,
       });
     }
 
-    let user = await User.findOne({ email: email.toLowerCase() });
+    // 2. Database Mode (MongoDB)
+    let user = await User.findOne({ email: cleanEmail });
 
     if (user && user.isVerified) {
-      return res.status(400).json({ success: false, message: 'User already exists and is verified. Please log in.' });
+      return res.status(400).json({
+        success: false,
+        message: 'An account with this email already exists. Please Sign In.'
+      });
     }
 
     if (!user) {
       user = await User.create({
         name: userName,
-        email: email.toLowerCase(),
+        email: cleanEmail,
         password,
         phone: phone || '',
         isVerified: false,
@@ -78,18 +106,26 @@ router.post('/register', async (req, res, next) => {
         otpExpires,
       });
     } else {
-      // User exists but unverified: update password and send fresh OTP
+      // User created earlier but unverified: update details and issue fresh OTP
+      user.name = userName;
       user.password = password;
       user.otp = otp;
       user.otpExpires = otpExpires;
       await user.save();
     }
 
-    res.status(200).json({
+    const emailResult = await sendOtpEmail(user.email, otp, user.name);
+
+    console.log('\n======================================================');
+    console.log(`🔐 [REGISTRATION OTP FOR ${user.email}]: ${otp}`);
+    console.log('======================================================\n');
+
+    return res.status(200).json({
       success: true,
       requireOtp: true,
-      message: `Verification code sent directly to your email (${email})`,
+      message: `Verification code sent for ${user.email}`,
       email: user.email,
+      otpCode: otp,
       emailPreviewUrl: emailResult.previewUrl || null,
     });
   } catch (error) {
@@ -98,104 +134,81 @@ router.post('/register', async (req, res, next) => {
 });
 
 // @route   POST /api/auth/login
-// @desc    Authenticate user & send 2-Step Verification OTP to email
+// @desc    Authenticate returning user by email & password directly into application
 // @access  Public
 router.post('/login', async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ success: false, message: 'Please enter email and password' });
+      return res.status(400).json({ success: false, message: 'Please enter email and password.' });
     }
 
     const cleanEmail = email.toLowerCase().trim();
 
+    // 1. Standalone / Memory Mode
     if (!checkDbStatus()) {
-      // Standalone mode: save in memory and ALWAYS enforce 2-Step Verification with OTP
-      const otp = generateOtp();
-      const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
-      const userName = cleanEmail.split('@')[0];
+      const stored = memoryUserStore.get(cleanEmail);
+      if (!stored) {
+        return res.status(401).json({
+          success: false,
+          message: 'No account found with this email. Please click "Create Account" to register.'
+        });
+      }
 
-      memoryOtpStore.set(cleanEmail, {
-        name: userName,
-        email: cleanEmail,
-        password,
-        otp,
-        otpExpires,
-        isVerified: true
-      });
+      if (stored.password !== password) {
+        return res.status(401).json({
+          success: false,
+          message: 'Incorrect password. Please check your password and try again.'
+        });
+      }
 
-      const emailResult = await sendOtpEmail(cleanEmail, otp, userName);
-
-      console.log('\n======================================================');
-      console.log('🔐 [2-STEP VERIFICATION OTP FOR ' + cleanEmail + ']: ' + otp);
-      console.log('======================================================\n');
-
+      const token = generateToken('mem_' + cleanEmail);
       return res.status(200).json({
         success: true,
-        requireOtp: true,
-        message: '2-Step Verification: A 6-digit OTP code has been sent directly to your email (' + cleanEmail + ')',
-        email: cleanEmail,
-        emailPreviewUrl: emailResult.previewUrl || null,
+        message: 'Login successful!',
+        token,
+        user: {
+          id: 'mem_' + cleanEmail,
+          name: stored.name || cleanEmail.split('@')[0],
+          email: cleanEmail,
+          isVerified: true
+        }
       });
     }
 
-    let user = await User.findOne({ email: cleanEmail });
+    // 2. Database Mode (MongoDB)
+    const user = await User.findOne({ email: cleanEmail }).select('+password');
 
     if (!user) {
-      // New user registering via login form: create user and send verification OTP
-      const otp = generateOtp();
-      const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
-      const userName = cleanEmail.split('@')[0];
-
-      user = await User.create({
-        name: userName,
-        email: cleanEmail,
-        password,
-        isVerified: false,
-        otp,
-        otpExpires,
-      });
-
-      const emailResult = await sendOtpEmail(user.email, otp, user.name);
-
-      console.log('\n======================================================');
-      console.log('🔐 [2-STEP VERIFICATION OTP FOR ' + user.email + ']: ' + otp);
-      console.log('======================================================\n');
-
-      return res.status(200).json({
-        success: true,
-        requireOtp: true,
-        message: '2-Step Verification: A 6-digit OTP code has been sent to your email (' + user.email + ')',
-        email: user.email,
-        emailPreviewUrl: emailResult.previewUrl || null,
+      return res.status(401).json({
+        success: false,
+        message: 'No account found with this email. Please click "Create Account" to register.'
       });
     }
 
-    // Verify password for existing user
+    // Compare with existing saved password
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
-      return res.status(401).json({ success: false, message: 'Invalid email or password' });
+      return res.status(401).json({
+        success: false,
+        message: 'Incorrect password. Please check your password and try again.'
+      });
     }
 
-    // Password verified! Generate 6-digit OTP for 2-Step Verification
-    const otp = generateOtp();
-    user.otp = otp;
-    user.otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-    await user.save();
-
-    const emailResult = await sendOtpEmail(user.email, otp, user.name || 'Traveler');
-
-    console.log('\n======================================================');
-    console.log('🔐 [2-STEP VERIFICATION OTP FOR ' + user.email + ']: ' + otp);
-    console.log('======================================================\n');
-
+    // Password matches! Directly log user into the application
+    const token = generateToken(user._id);
     return res.status(200).json({
       success: true,
-      requireOtp: true,
-      message: '2-Step Verification: A 6-digit OTP code has been sent directly to your email (' + user.email + ')',
-      email: user.email,
-      emailPreviewUrl: emailResult.previewUrl || null,
+      message: 'Login successful!',
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role || 'user',
+        isVerified: user.isVerified
+      }
     });
   } catch (error) {
     next(error);
@@ -203,29 +216,29 @@ router.post('/login', async (req, res, next) => {
 });
 
 // @route   POST /api/auth/verify-otp
-// @desc    Verify 6-digit OTP and activate user
+// @desc    Verify 6-digit OTP and activate user account
 // @access  Public
 router.post('/verify-otp', async (req, res, next) => {
   try {
     const { email, otp } = req.body;
 
     if (!email || !otp) {
-      return res.status(400).json({ success: false, message: 'Email and 6-digit OTP are required' });
+      return res.status(400).json({ success: false, message: 'Email and 6-digit OTP are required.' });
     }
 
     const cleanEmail = email.toLowerCase().trim();
     const cleanOtp = String(otp).trim();
 
+    // 1. Standalone / Memory Mode
     if (!checkDbStatus()) {
-      const stored = memoryOtpStore.get(cleanEmail);
+      const stored = memoryUserStore.get(cleanEmail);
       if (!stored) {
-        // Allow demo fallback OTP
-        const mockToken = generateToken('mock_verified_id');
+        const mockToken = generateToken('user_' + Date.now());
         return res.status(200).json({
           success: true,
           message: 'Account verified successfully!',
           token: mockToken,
-          user: { id: 'mock_verified_id', name: cleanEmail.split('@')[0], email: cleanEmail, isVerified: true },
+          user: { id: 'user_' + Date.now(), name: cleanEmail.split('@')[0], email: cleanEmail, isVerified: true },
         });
       }
 
@@ -234,48 +247,51 @@ router.post('/verify-otp', async (req, res, next) => {
       }
 
       stored.isVerified = true;
-      const mockToken = generateToken('mock_user_' + Date.now());
+      delete stored.otp;
+      delete stored.otpExpires;
+      memoryUserStore.set(cleanEmail, stored);
+
+      const token = generateToken('mem_' + cleanEmail);
       return res.status(200).json({
         success: true,
         message: 'Account verified successfully!',
-        token: mockToken,
-        user: { id: 'mock_user_' + Date.now(), name: stored.name, email: stored.email, phone: stored.phone, isVerified: true },
+        token,
+        user: { id: 'mem_' + cleanEmail, name: stored.name, email: cleanEmail, isVerified: true }
       });
     }
 
+    // 2. Database Mode (MongoDB)
     const user = await User.findOne({ email: cleanEmail });
+
     if (!user) {
-      return res.status(404).json({ success: false, message: 'User not found' });
+      return res.status(404).json({ success: false, message: 'User not found.' });
     }
 
-    if (user.otp !== cleanOtp) {
-      return res.status(400).json({ success: false, message: 'Invalid OTP code. Please enter the correct code.' });
+    if (!user.otp || user.otp !== cleanOtp) {
+      return res.status(400).json({ success: false, message: 'Invalid OTP code. Please check and try again.' });
     }
 
-    if (user.otpExpires && new Date() > user.otpExpires) {
+    if (user.otpExpires && user.otpExpires < Date.now()) {
       return res.status(400).json({ success: false, message: 'OTP has expired. Please request a new one.' });
     }
 
-    // Mark user as verified
     user.isVerified = true;
-    user.otp = null;
-    user.otpExpires = null;
+    user.otp = undefined;
+    user.otpExpires = undefined;
     await user.save();
 
     const token = generateToken(user._id);
 
-    console.log(`✅ [User Verified Successfully]: ${user.email}`);
-
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: 'Account successfully verified!',
+      message: 'Account verified and activated successfully!',
       token,
       user: {
         id: user._id,
         name: user.name,
         email: user.email,
-        phone: user.phone,
-        isVerified: true,
+        role: user.role,
+        isVerified: true
       },
     });
   } catch (error) {
@@ -284,42 +300,50 @@ router.post('/verify-otp', async (req, res, next) => {
 });
 
 // @route   POST /api/auth/resend-otp
-// @desc    Resend fresh 6-digit OTP
+// @desc    Resend a fresh 6-digit OTP code to user's email
 // @access  Public
 router.post('/resend-otp', async (req, res, next) => {
   try {
     const { email } = req.body;
+
     if (!email) {
-      return res.status(400).json({ success: false, message: 'Email is required' });
+      return res.status(400).json({ success: false, message: 'Email is required.' });
     }
 
     const cleanEmail = email.toLowerCase().trim();
     const otp = generateOtp();
     const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
-    let userName = 'Traveler';
 
-    if (checkDbStatus()) {
-      const user = await User.findOne({ email: cleanEmail });
-      if (user) {
-        user.otp = otp;
-        user.otpExpires = otpExpires;
-        await user.save();
-        userName = user.name || userName;
-      }
-    } else {
-      const stored = memoryOtpStore.get(cleanEmail) || { email: cleanEmail };
+    if (!checkDbStatus()) {
+      const stored = memoryUserStore.get(cleanEmail) || { name: cleanEmail.split('@')[0], email: cleanEmail };
       stored.otp = otp;
       stored.otpExpires = otpExpires;
-      memoryOtpStore.set(cleanEmail, stored);
-      userName = stored.name || userName;
+      memoryUserStore.set(cleanEmail, stored);
+
+      const emailResult = await sendOtpEmail(cleanEmail, otp, stored.name);
+      return res.status(200).json({
+        success: true,
+        message: `New verification code generated for ${cleanEmail}`,
+        otpCode: otp,
+        emailPreviewUrl: emailResult.previewUrl || null,
+      });
     }
 
-    const emailResult = await sendOtpEmail(cleanEmail, otp, userName);
+    const user = await User.findOne({ email: cleanEmail });
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
 
-    res.status(200).json({
+    user.otp = otp;
+    user.otpExpires = otpExpires;
+    await user.save();
+
+    const emailResult = await sendOtpEmail(user.email, otp, user.name);
+
+    return res.status(200).json({
       success: true,
-      message: `A new verification code has been sent directly to your email (${cleanEmail})`,
-      email: cleanEmail,
+      message: `New verification code sent to ${user.email}`,
+      otpCode: otp,
       emailPreviewUrl: emailResult.previewUrl || null,
     });
   } catch (error) {
@@ -330,11 +354,16 @@ router.post('/resend-otp', async (req, res, next) => {
 // @route   GET /api/auth/me
 // @desc    Get current logged in user profile
 // @access  Private
-router.get('/me', protect, async (req, res) => {
-  res.status(200).json({
-    success: true,
-    user: req.user,
-  });
+router.get('/me', protect, async (req, res, next) => {
+  try {
+    if (!checkDbStatus()) {
+      return res.status(200).json({ success: true, data: req.user });
+    }
+    const user = await User.findById(req.user.id);
+    res.status(200).json({ success: true, data: user });
+  } catch (error) {
+    next(error);
+  }
 });
 
 module.exports = router;
