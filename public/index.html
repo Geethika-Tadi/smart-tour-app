@@ -338,8 +338,8 @@
         .fab-expense{background:linear-gradient(135deg,#9b5de5,#7b2ff7);}
         .fab-tools{background:linear-gradient(135deg,#2d6a4f,#40916c);}
 
-        .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(80px);background:#0f2a3a;border:1px solid rgba(0,196,167,0.4);border-radius:12px;padding:12px 20px;color:#00c4a7;font-size:13px;font-weight:700;z-index:99999;transition:transform 0.3s;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,0.5);pointer-events:none;}
-        .toast.show{transform:translateX(-50%) translateY(0);}
+        .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(80px);background:#0f2a3a;border:1.5px solid #00c4a7;border-radius:12px;padding:10px 18px;color:#00c4a7;font-size:13px;font-weight:700;z-index:99999;transition:all 0.25s ease;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,0.5);pointer-events:auto;cursor:pointer;opacity:0;}
+        .toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
 
         .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:10000;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(6px);}
         .modal-overlay.open{display:flex;}
@@ -918,7 +918,7 @@
 </div>
 
 <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Dark/Light">&#127769;</button>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" onclick="this.classList.remove('show')" title="Click to dismiss"></div>
 <div class="fab-group" id="fabGroup">
     <div class="fab-row"><span class="fab-label">AI Chat</span><button class="fab fab-chat" onclick="openModal('chatModal')">&#128172;</button></div>
     <div class="fab-row"><span class="fab-label">Weather</span><button class="fab fab-weather" onclick="openModal('weatherModal')">&#9925;</button></div>
@@ -2636,11 +2636,20 @@ function toggleTheme(){
     document.getElementById('themeToggle').innerHTML = isDark ? '&#127769;' : '&#9728;';
     localStorage.setItem('st_theme', isDark ? 'dark' : 'light');
 }
-function showToast(msg){
+var _toastTimer = null;
+function showToast(msg, duration){
     var t = document.getElementById('toast');
+    if (!t) return;
+    if (_toastTimer) {
+        clearTimeout(_toastTimer);
+        _toastTimer = null;
+    }
     t.innerText = msg;
     t.classList.add('show');
-    setTimeout(function(){ t.classList.remove('show'); }, 3000);
+    var dur = (typeof duration === 'number') ? duration : 1400; // Fast auto-dismiss in 1.4 seconds
+    _toastTimer = setTimeout(function(){
+        t.classList.remove('show');
+    }, dur);
 }
 function showFabs(){ document.getElementById('fabGroup').style.display = 'flex'; }
 function openModal(id){
