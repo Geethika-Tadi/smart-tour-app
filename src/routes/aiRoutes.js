@@ -1,8 +1,58 @@
 const express = require('express');
 const { findRealTransit } = require('../data/realTransitData');
-const { getAllTrainsForRoute, getIRCTCLink, getConfirmTktLink, stationCodes } = require('../services/railwayService');
+const {
+  getAllTrainsForRoute,
+  getIRCTCLink,
+  getConfirmTktLink,
+  stationCodes,
+  parseTravelDateInfo,
+  enrichTrainsForDate,
+} = require('../services/railwayService');
 
 const router = express.Router();
+
+function formatTrainCard(t, idx) {
+  const cleanName = (t.trainName || t.name || 'Express').replace(/^\d{5}\s*/, '').trim();
+  const preferredClass = (t.classes || []).find(c => c.code === 'SL')
+    || (t.classes || []).find(c => c.code === '2S')
+    || (t.classes || []).find(c => c.code === 'CC')
+    || (t.classes || []).find(c => c.code === '3A')
+    || (t.classes && t.classes[0]);
+
+  const price = preferredClass ? preferredClass.price : (t.price || 350);
+  const fareBreakdown = (t.classes && Array.isArray(t.classes) && t.classes.length > 0)
+    ? t.classes.map(c => `${c.code}: ₹${c.price.toLocaleString('en-IN')}`).join(' • ')
+    : (t.subname || 'Sleeper / 3-Tier AC');
+  const daysStr = Array.isArray(t.runningDays)
+    ? t.runningDays.join(', ')
+    : (t.daysOfRun || t.runningDays || 'Daily');
+
+  let tag = t.isSpecial ? 'Special Train' : (t.tag || t.type || 'IRCTC Train');
+  if (!t.isSpecial && idx === 0) tag = 'Popular Pick';
+
+  const displayName = t.trainNo && !String(t.name || '').startsWith(t.trainNo)
+    ? `${t.trainNo} ${cleanName}`
+    : (t.name || `${t.trainNo || ''} ${cleanName}`.trim());
+
+  return {
+    name: displayName,
+    subname: t.classes ? `${fareBreakdown} – ${daysStr}` : fareBreakdown,
+    duration: t.duration || '8h 30m',
+    price,
+    tag,
+    trainNo: t.trainNo,
+    departure: t.departure,
+    arrival: t.arrival,
+    fromStation: t.fromStation,
+    toStation: t.toStation,
+    classes: t.classes,
+    runningDays: t.runningDays,
+    daysOfRun: daysStr,
+    isSpecial: Boolean(t.isSpecial),
+    runsOnDate: t.runsOnDate !== false,
+    travelDay: t.travelDay || null,
+  };
+}
 
 const GROQ_MODELS = [
   'qwen/qwen3.8-27b',
@@ -71,23 +121,35 @@ async function callGroq(promptText, jsonMode = false) {
 // @desc    Generate original/real transport options between source and destination
 router.post('/transport', async (req, res, next) => {
   try {
-    const { source, dest, persons, budget } = req.body;
+    const { source, dest, persons, budget, travelDate, date } = req.body;
     if (!source || !dest) {
       return res.status(400).json({ success: false, message: 'Source and Destination are required' });
     }
 
-    // Lookup all available trains from railway service
-    const allTrainsData = await getAllTrainsForRoute(source, dest);
+    const chosenDate = travelDate || date || null;
+    const dateInfo = parseTravelDateInfo(chosenDate);
+
+    // Lookup all available trains from railway service (enriched with date & special train status)
+    const allTrainsData = await getAllTrainsForRoute(source, dest, chosenDate);
+    const specialTrainCards = (allTrainsData.specialTrains || []).map((t, i) => formatTrainCard(t, i));
 
     // 1. Check Real Transit Registry for pre-indexed genuine IRCTC & DGCA routes
     const registeredTransit = findRealTransit(source, dest);
     if (registeredTransit) {
+      const enrichedRegTrains = enrichTrainsForDate(registeredTransit.trains || [], dateInfo)
+        .map((t, i) => formatTrainCard(t, i));
+
       return res.status(200).json({
         success: true,
         source: 'Real Transit Registry (IRCTC & DGCA Official Data)',
         data: {
           ...registeredTransit,
+          trains: enrichedRegTrains,
+          specialTrains: specialTrainCards,
           allTrains: allTrainsData.trains || [],
+          travelDate: dateInfo ? dateInfo.date : null,
+          travelDateInfo: dateInfo,
+          runningTrainsCount: allTrainsData.runningTrainsCount || enrichedRegTrains.filter(t => t.runsOnDate).length,
           irctcSearchUrl: allTrainsData.irctcSearchUrl,
           confirmTktUrl: allTrainsData.confirmTktUrl,
           fromStation: allTrainsData.fromStation,
@@ -97,10 +159,14 @@ router.post('/transport', async (req, res, next) => {
     }
 
     // 2. Strict AI Prompt for non-indexed routes (demanding authentic trains & flights)
+    const datePromptNote = dateInfo
+      ? `Journey Date: ${dateInfo.formatted} (${dateInfo.dayFull}). Prioritize trains & special trains operating on ${dateInfo.dayFull}.\n`
+      : '';
     const prompt =
       `You are an Indian Railways (IRCTC) and Indian Commercial Aviation (DGCA) database expert.\n` +
       `Task: Return ONLY a valid JSON object (no markdown, no backticks, no text before or after).\n` +
       `Generate AUTHENTIC, EXISTING trains, buses, and flights for travel from "${source}" to "${dest}" in India for ${persons || 1} person(s).\n` +
+      datePromptNote +
       `CRITICAL RULES FOR ORIGINAL DATA:\n` +
       `1. TRAINS MUST BE REAL: Return only genuine, existing 5-digit IRCTC train numbers and their official train names that actually operate between "${source}" and "${dest}" (or pass through them). NEVER invent train numbers and NEVER rename unrelated trains. If no direct train exists, clearly specify connecting train via the nearest major rail junction.\n` +
       `2. FLIGHTS MUST BE REAL: Use real operating airlines in India (IndiGo, Air India, Akasa Air, SpiceJet) with real flight code prefixes and routes (e.g. "IndiGo 6E-6514", "Air India AI-805", "Akasa Air QP-1382"). If either city has no commercial airport, note the nearest airport code.\n` +
@@ -128,42 +194,13 @@ router.post('/transport', async (req, res, next) => {
     // Ensure front-facing train cards use 100% verified authentic Indian Railways trains
     let realCardTrains = [];
     if (allTrainsData && allTrainsData.trains && allTrainsData.trains.length > 0) {
-      realCardTrains = allTrainsData.trains.slice(0, 5).map((t, idx) => {
-        const cleanName = (t.trainName || 'Express').replace(/^\d{5}\s*/, '').trim();
-        // Pick preferred starting fare: Sleeper -> 2S -> CC -> 3A or first available
-        const preferredClass = (t.classes || []).find(c => c.code === 'SL')
-          || (t.classes || []).find(c => c.code === '2S')
-          || (t.classes || []).find(c => c.code === 'CC')
-          || (t.classes || []).find(c => c.code === '3A')
-          || (t.classes && t.classes[0]);
-
-        const price = preferredClass ? preferredClass.price : (t.price || 350);
-
-        // Class breakdown with exact fares: e.g., "SL: ₹360 • 3A: ₹930 • 2A: ₹1,290"
-        const fareBreakdown = (t.classes && Array.isArray(t.classes) && t.classes.length > 0)
-          ? t.classes.map(c => `${c.code}: ₹${c.price.toLocaleString('en-IN')}`).join(' • ')
-          : 'Sleeper / 3-Tier AC';
-        const daysStr = Array.isArray(t.runningDays) ? t.runningDays.join(', ') : (t.runningDays || 'Daily');
-
-        let tag = t.type || 'IRCTC Train';
-        if (idx === 0) tag = 'Popular Pick';
-
-        return {
-          name: `${t.trainNo} ${cleanName}`,
-          subname: `${fareBreakdown} – ${daysStr}`,
-          duration: t.duration || '8h 30m',
-          price: price,
-          tag: tag,
-          trainNo: t.trainNo,
-          departure: t.departure,
-          arrival: t.arrival,
-          fromStation: t.fromStation,
-          toStation: t.toStation,
-          classes: t.classes
-        };
-      });
+      const runningRegular = allTrainsData.trains.filter(t => (!dateInfo || t.runsOnDate) && !t.isSpecial);
+      const topPool = runningRegular.length > 0
+        ? runningRegular.slice(0, 6)
+        : allTrainsData.trains.slice(0, 6);
+      realCardTrains = topPool.map((t, idx) => formatTrainCard(t, idx));
     } else {
-      realCardTrains = parsed.trains || [];
+      realCardTrains = enrichTrainsForDate(parsed.trains || [], dateInfo).map((t, idx) => formatTrainCard(t, idx));
     }
 
     res.status(200).json({
@@ -174,9 +211,13 @@ router.post('/transport', async (req, res, next) => {
       data: {
         ...parsed,
         trains: realCardTrains,
+        specialTrains: specialTrainCards,
         allTrains: (allTrainsData && allTrainsData.trains && allTrainsData.trains.length > 0)
           ? allTrainsData.trains
           : realCardTrains,
+        travelDate: dateInfo ? dateInfo.date : null,
+        travelDateInfo: dateInfo,
+        runningTrainsCount: allTrainsData ? allTrainsData.runningTrainsCount : realCardTrains.length,
         irctcSearchUrl: allTrainsData ? allTrainsData.irctcSearchUrl : 'https://www.irctc.co.in/nget/train-search',
         confirmTktUrl: allTrainsData ? allTrainsData.confirmTktUrl : 'https://www.confirmtkt.com/train-running-status',
         fromStation: allTrainsData ? allTrainsData.fromStation : null,
@@ -192,22 +233,28 @@ router.post('/transport', async (req, res, next) => {
 // @desc    Generate content for specific AI tabs (itinerary, hotels, food, budget)
 router.post('/tab', async (req, res, next) => {
   try {
-    const { tab, source, dest, days, persons, budget, style, stay } = req.body;
+    const { tab, source, dest, days, persons, budget, style, stay, travelDate, date } = req.body;
+    const dateInfo = parseTravelDateInfo(travelDate || date || null);
+    const dateStr = dateInfo ? ` | Start Date: ${dateInfo.formatted} (${dateInfo.dayFull})` : '';
 
     const stayNote =
       stay === 'relative'
         ? "The traveller stays at a relative's house — accommodation cost is ₹0. Focus budget on food, transport and activities."
         : 'The traveller wants hotel/guesthouse accommodation.';
 
-    const ctx = `From: ${source} | To: ${dest} | Days: ${days} | Persons: ${persons} | Budget: ₹${Number(budget).toLocaleString()} (₹${Math.round(budget / (persons || 1)).toLocaleString()}/person) | Style: ${style} | ${stayNote}`;
+    const ctx = `From: ${source} | To: ${dest} | Days: ${days}${dateStr} | Persons: ${persons} | Budget: ₹${Number(budget).toLocaleString()} (₹${Math.round(budget / (persons || 1)).toLocaleString()}/person) | Style: ${style} | ${stayNote}`;
+
+    const itineraryDateInstruction = dateInfo
+      ? `The trip starts on ${dateInfo.formatted} (${dateInfo.dayFull}). Label each day header with its exact date and weekday (e.g., "Day 1 (${dateInfo.formatted}, ${dateInfo.dayFull})"). Account for seasonal weather and weekday/weekend timings.`
+      : `Use Day 1, Day 2 etc. as headers.`;
 
     const prompts = {
-      itinerary: `You are an expert Indian travel planner. Create a detailed ${days}-day itinerary for a trip from ${source} to ${dest}.\n${ctx}\nGive a day-by-day plan with morning, afternoon and evening activities. Include specific place names, timings, and quick tips. Use Day 1, Day 2 etc. as headers. Use emojis for readability. End with 2-3 golden travel tips.`,
+      itinerary: `You are an expert Indian travel planner. Create a detailed ${days}-day itinerary for a trip from ${source} to ${dest}.\n${ctx}\nGive a day-by-day plan with morning, afternoon and evening activities. Include specific place names, timings, and quick tips. ${itineraryDateInstruction} Use emojis for readability. End with 2-3 golden travel tips.`,
 
       hotels:
         stay === 'relative'
           ? `The traveller is staying at a relative's house in ${dest} — accommodation is FREE.\n${ctx}\nGive warm, practical advice: etiquette tips for being a good houseguest, what gifts to bring from ${source}, how to explore independently, and how the saved accommodation money can be used for better experiences. Use emojis.`
-          : `Recommend the best hotels/guesthouses in ${dest} for a ${style} traveller.\n${ctx}\nList 4-5 real hotels with name, price range per night (₹), key amenities, and who it's best for. Also mention booking platforms like MakeMyTrip, Goibibo, OYO. Use emojis.`,
+          : `Recommend the best hotels/guesthouses in ${dest} for a ${style} traveller.\n${ctx}\nList 4-5 real hotels with name, price range per night (₹), key amenities, and who it's best for. Also mention booking platforms like MakeMyTrip, Goibibo, OYO.${dateInfo ? ` Include seasonal availability tips for ${dateInfo.formatted}.` : ''} Use emojis.`,
 
       food: `Recommend must-try food in ${dest} for a ${style} traveller.\n${ctx}\nInclude: 5 iconic local dishes with ₹ prices, 3-4 famous restaurants or dhabas, street food spots, food tips (veg/non-veg, hygiene). Use emojis and make it mouth-watering!`,
 
@@ -229,7 +276,9 @@ router.post('/tab', async (req, res, next) => {
 // @desc    Generate financial trip summary card
 router.post('/summary', async (req, res, next) => {
   try {
-    const { source, dest, days, persons, budget, style, stay } = req.body;
+    const { source, dest, days, persons, budget, style, stay, travelDate, date } = req.body;
+    const dateInfo = parseTravelDateInfo(travelDate || date || null);
+    const dateStr = dateInfo ? ` | Start Date: ${dateInfo.formatted} (${dateInfo.dayFull})` : '';
     const stayNote =
       stay === 'relative'
         ? "staying at relative's house (hotel cost = ₹0)"
@@ -237,7 +286,7 @@ router.post('/summary', async (req, res, next) => {
 
     const prompt =
       `You are a travel finance expert. Generate a Trip Summary for this trip:\n` +
-      `From: ${source} → ${dest} | Days: ${days} | Persons: ${persons} | Total Budget: ₹${Number(budget).toLocaleString()} | Style: ${style} | ${stayNote}\n\n` +
+      `From: ${source} → ${dest} | Days: ${days}${dateStr} | Persons: ${persons} | Total Budget: ₹${Number(budget).toLocaleString()} | Style: ${style} | ${stayNote}\n\n` +
       `Return ONLY a valid JSON object (no markdown, no backticks) with exactly these 8 keys:\n` +
       `{\n` +
       `  "travel_cost": "e.g. Rs.XXXX (Bus/Train/Flight for N persons)",\n` +

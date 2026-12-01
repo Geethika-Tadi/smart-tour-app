@@ -1897,10 +1897,91 @@ async function fetchAuthenticTrainsViaAI(sourceCity, destCity, fromInfo, toInfo)
   return null;
 }
 
+// Parse YYYY-MM-DD travel date safely in UTC to avoid timezone off-by-one shifts
+function parseTravelDateInfo(travelDate) {
+  if (!travelDate || !/^\d{4}-\d{2}-\d{2}$/.test(String(travelDate).trim())) {
+    return null;
+  }
+  const [y, m, d] = String(travelDate).trim().split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (Number.isNaN(dt.getTime())) return null;
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const fullDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return {
+    date: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+    dayShort: dayNames[dt.getUTCDay()],
+    dayFull: fullDays[dt.getUTCDay()],
+    formatted: `${String(d).padStart(2, '0')} ${months[m - 1]} ${y}`,
+  };
+}
+
+function doesTrainRunOnDay(train, dayShort) {
+  if (!dayShort) return true;
+  const rDays = train.runningDays || train.daysOfRun || ['Daily'];
+  const tokens = Array.isArray(rDays)
+    ? rDays.map(x => String(x).trim())
+    : String(rDays).split(/[,/|()]+/).map(x => x.trim());
+  if (tokens.some(tok => /^daily$/i.test(tok) || /^all$/i.test(tok))) {
+    return true;
+  }
+  const dayLower = dayShort.toLowerCase();
+  return tokens.some(tok => tok.toLowerCase().includes(dayLower));
+}
+
+function isSpecialTrainRecord(train) {
+  const tNo = String(train.trainNo || '').trim();
+  const tName = String(train.trainName || train.name || '').trim();
+  const tType = String(train.type || train.tag || '').trim();
+  return tNo.startsWith('0') || /\b(spl|special|holiday|festival|summer|suvidha|clone|tod)\b/i.test(`${tName} ${tType}`);
+}
+
+function enrichTrainsForDate(trains, dateInfo) {
+  if (!Array.isArray(trains)) return [];
+  const enriched = trains.map(t => {
+    const isSpecial = isSpecialTrainRecord(t);
+    const runsOnDate = dateInfo ? doesTrainRunOnDay(t, dateInfo.dayShort) : true;
+    return {
+      ...t,
+      isSpecial,
+      runsOnDate,
+      travelDay: dateInfo ? dateInfo.dayShort : null,
+    };
+  });
+
+  if (dateInfo) {
+    enriched.sort((a, b) => {
+      if (a.runsOnDate !== b.runsOnDate) return a.runsOnDate ? -1 : 1;
+      if (a.isSpecial !== b.isSpecial) return a.isSpecial ? -1 : 1;
+      return 0;
+    });
+  }
+  return enriched;
+}
+
+function buildTrainRoutePayload(rawTrains, fromInfo, toInfo, dateInfo) {
+  const trains = enrichTrainsForDate(rawTrains, dateInfo);
+  const runningTrainsCount = trains.filter(t => t.runsOnDate).length;
+  const specialTrains = trains.filter(t => t.isSpecial && (!dateInfo || t.runsOnDate));
+  return {
+    fromStation: fromInfo,
+    toStation: toInfo,
+    count: trains.length,
+    runningTrainsCount,
+    specialCount: specialTrains.length,
+    dateInfo,
+    trains,
+    specialTrains,
+    irctcSearchUrl: getIRCTCLink(fromInfo.code, toInfo.code, dateInfo ? dateInfo.date : null),
+    confirmTktUrl: getConfirmTktLink(fromInfo.code, toInfo.code, dateInfo ? dateInfo.date : null)
+  };
+}
+
 // Fetch or construct all available trains for any route
-async function getAllTrainsForRoute(sourceCity, destCity) {
+async function getAllTrainsForRoute(sourceCity, destCity, travelDate = null) {
   const s = (sourceCity || '').toLowerCase().trim();
   const d = (destCity || '').toLowerCase().trim();
+  const dateInfo = parseTravelDateInfo(travelDate);
 
   const fromInfo = await getStationInfo(sourceCity);
   const toInfo = await getStationInfo(destCity);
@@ -2038,14 +2119,7 @@ async function getAllTrainsForRoute(sourceCity, destCity) {
               }
 
               if (liveTrains.length > 0) {
-                return {
-                  fromStation: fromInfo,
-                  toStation: toInfo,
-                  count: liveTrains.length,
-                  trains: liveTrains,
-                  irctcSearchUrl: getIRCTCLink(fromInfo.code, toInfo.code),
-                  confirmTktUrl: getConfirmTktLink(fromInfo.code, toInfo.code)
-                };
+                return buildTrainRoutePayload(liveTrains, fromInfo, toInfo, dateInfo);
               }
             }
           }
@@ -2082,38 +2156,17 @@ async function getAllTrainsForRoute(sourceCity, destCity) {
   }
 
   if (trains && trains.length > 0) {
-    return {
-      fromStation: fromInfo,
-      toStation: toInfo,
-      count: trains.length,
-      trains,
-      irctcSearchUrl: getIRCTCLink(fromInfo.code, toInfo.code),
-      confirmTktUrl: getConfirmTktLink(fromInfo.code, toInfo.code)
-    };
+    return buildTrainRoutePayload(trains, fromInfo, toInfo, dateInfo);
   }
 
   // 3. Fallback: Query Groq AI with strict IRCTC validation instructions
   const aiTrains = await fetchAuthenticTrainsViaAI(sourceCity, destCity, fromInfo, toInfo);
   if (aiTrains && aiTrains.length > 0) {
-    return {
-      fromStation: fromInfo,
-      toStation: toInfo,
-      count: aiTrains.length,
-      trains: aiTrains,
-      irctcSearchUrl: getIRCTCLink(fromInfo.code, toInfo.code),
-      confirmTktUrl: getConfirmTktLink(fromInfo.code, toInfo.code)
-    };
+    return buildTrainRoutePayload(aiTrains, fromInfo, toInfo, dateInfo);
   }
 
   // 4. Honest empty response if no verified trains found
-  return {
-    fromStation: fromInfo,
-    toStation: toInfo,
-    count: 0,
-    trains: [],
-    irctcSearchUrl: getIRCTCLink(fromInfo.code, toInfo.code),
-    confirmTktUrl: getConfirmTktLink(fromInfo.code, toInfo.code)
-  };
+  return buildTrainRoutePayload([], fromInfo, toInfo, dateInfo);
 }
 
 module.exports = {
@@ -2123,5 +2176,9 @@ module.exports = {
   getIRCTCLink,
   getConfirmTktLink,
   getStationInfo,
-  searchStations
+  searchStations,
+  parseTravelDateInfo,
+  enrichTrainsForDate,
+  isSpecialTrainRecord,
+  doesTrainRunOnDay
 };

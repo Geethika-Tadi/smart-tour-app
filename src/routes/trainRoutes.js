@@ -27,12 +27,12 @@ router.get('/search-stations', (req, res) => {
 // @access  Public
 router.get('/all', async (req, res, next) => {
   try {
-    const { source, dest } = req.query;
+    const { source, dest, date, travelDate } = req.query;
     if (!source || !dest) {
       return res.status(400).json({ success: false, message: 'source and dest query parameters are required' });
     }
 
-    const result = await getAllTrainsForRoute(source, dest);
+    const result = await getAllTrainsForRoute(source, dest, travelDate || date || null);
     res.status(200).json({
       success: true,
       data: result,

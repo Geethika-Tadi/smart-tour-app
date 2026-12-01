@@ -745,8 +745,12 @@
         <input type="text" id="destination" list="destStationsList" placeholder="e.g. Tirupati, Goa, Visakhapatnam, Varanasi" autocomplete="off" oninput="fetchStationSuggestions(this.value, 'destStationsList')">
         <datalist id="destStationsList"></datalist>
 
+        <div class="field-label">📅 Travelling Date <span style="font-size:11px;color:#00c4a7;font-weight:600;margin-left:6px;">(Plan up to 4 months ahead)</span></div>
+        <input type="date" id="travelDate" onchange="updateTravelDateHint()" style="width:100%;padding:13px 16px;margin-bottom:6px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;font-size:15px;font-family:'Nunito',sans-serif;outline:none;color-scheme:dark;">
+        <div id="travelDateHint" style="font-size:12px;color:#7ab8d4;margin-bottom:16px;">Select your journey date to see trains &amp; special trains running on that day</div>
+
         <div class="field-label">Number of Days</div>
-        <input type="number" id="days" placeholder="e.g. 5" min="1">
+        <input type="number" id="days" placeholder="e.g. 5" min="1" oninput="updateTravelDateHint()">
 
         <div class="field-label">Travel Style</div>
         <select id="travelStyle" style="width:100%;padding:13px 16px;margin-bottom:20px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;font-size:15px;font-family:'Nunito',sans-serif;outline:none;">
@@ -867,6 +871,7 @@
         <h2>Your Travel Plan</h2>
         <div class="result-row"><span class="label">From</span><span class="value" id="resSource"></span></div>
         <div class="result-row"><span class="label">Destination</span><span class="value" id="resDestination"></span></div>
+        <div class="result-row"><span class="label">Travel Date</span><span class="value" id="resTravelDate"></span></div>
         <div class="result-row"><span class="label">Duration</span><span class="value"><span id="resDays"></span> Days</span></div>
         <div class="result-row"><span class="label">Persons</span><span class="value" id="resPersons"></span></div>
         <div class="result-row"><span class="label">Budget</span><span class="value">₹<span id="resBudget"></span></span></div>
@@ -1080,6 +1085,13 @@
     <!-- Live Search Input for Trains -->
     <div style="margin-bottom:14px;">
         <input type="text" id="trainSearchFilterInput" oninput="filterAllTrainsSearch(this.value)" placeholder="🔍 Search any train by number or name (e.g., 12737, Goutami, Godavari, Vande Bharat)..." style="width:100%;padding:11px 16px;background:rgba(255,255,255,0.07);border:1.5px solid rgba(86,194,245,0.3);border-radius:12px;color:#fff;font-size:13px;box-sizing:border-box;outline:none;transition:border-color 0.2s;" onfocus="this.style.borderColor='#00c4a7'" onblur="this.style.borderColor='rgba(86,194,245,0.3)'">
+    </div>
+
+    <!-- Travel Date & Special Train Quick Filters -->
+    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center;">
+        <button class="pack-cat-btn" id="trainDateFilterBtn" onclick="toggleAllTrainsDateFilter()">📅 Running on Selected Date</button>
+        <button class="pack-cat-btn" id="trainSpecialFilterBtn" onclick="toggleAllTrainsSpecialFilter()">🎉 Special Trains Only</button>
+        <span id="allTrainsFilterSummary" style="margin-left:auto;font-size:11.5px;color:#7ab8d4;font-weight:600;"></span>
     </div>
 
     <!-- Class Filter Pills -->
@@ -2015,27 +2027,113 @@ function startStatusCycle() {
 }
 function stopStatusCycle() { if (_statusInt) clearInterval(_statusInt); }
 
+// Date Helpers for Advance Journey Planning & Special Trains
+function parseClientDateInfo(dateStr) {
+    if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+    var parts = dateStr.split('-').map(Number);
+    var dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    if (isNaN(dt.getTime())) return null;
+    var dayShorts = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var dayFulls = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var now = new Date();
+    var todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    var diffDays = Math.round((dt.getTime() - todayUtc) / 86400000);
+    return {
+        date: dateStr,
+        dayShort: dayShorts[dt.getUTCDay()],
+        dayFull: dayFulls[dt.getUTCDay()],
+        formatted: String(parts[2]).padStart(2, '0') + ' ' + months[parts[1] - 1] + ' ' + parts[0],
+        daysAhead: diffDays
+    };
+}
+
+function initTravelDatePicker() {
+    var inp = document.getElementById('travelDate');
+    if (!inp) return;
+    var now = new Date();
+    var fmt = function(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    };
+    var maxD = new Date(now);
+    maxD.setDate(maxD.getDate() + 120);
+    inp.min = fmt(now);
+    inp.max = fmt(maxD);
+    if (!inp.value) {
+        var defD = new Date(now);
+        defD.setDate(defD.getDate() + 7);
+        inp.value = fmt(defD);
+    }
+    updateTravelDateHint();
+}
+
+function updateTravelDateHint() {
+    var inp = document.getElementById('travelDate');
+    var hint = document.getElementById('travelDateHint');
+    if (!inp || !hint) return;
+    var info = parseClientDateInfo(inp.value);
+    if (!info) {
+        hint.innerText = 'Select your journey date to see trains & special trains running on that day';
+        return;
+    }
+    var aheadText = info.daysAhead === 0 ? 'Today' : (info.daysAhead === 1 ? 'Tomorrow' : info.daysAhead + ' days ahead');
+    var msg = '📅 ' + info.dayFull + ', ' + info.formatted + ' (' + aheadText + ')';
+    var daysEl = document.getElementById('days');
+    var daysVal = parseInt(daysEl && daysEl.value, 10);
+    if (daysVal > 0) {
+        var p = inp.value.split('-').map(Number);
+        var ret = new Date(Date.UTC(p[0], p[1] - 1, p[2] + Math.max(0, daysVal - 1)));
+        var retStr = ret.getUTCFullYear() + '-' + String(ret.getUTCMonth() + 1).padStart(2, '0') + '-' + String(ret.getUTCDate()).padStart(2, '0');
+        var retInfo = parseClientDateInfo(retStr);
+        if (retInfo) msg += ' · Return: ' + retInfo.dayShort + ', ' + retInfo.formatted;
+    }
+    hint.innerText = msg;
+}
+
+function checkClientTrainRunsOnDate(t, dayShort) {
+    if (!dayShort) return true;
+    if (typeof t.runsOnDate === 'boolean') return t.runsOnDate;
+    var rDays = t.runningDays || t.daysOfRun || ['Daily'];
+    var tokens = Array.isArray(rDays) ? rDays : String(rDays).split(/[,/|()]+/);
+    if (tokens.some(function(x) { return /^\s*(daily|all)\s*$/i.test(x); })) return true;
+    var dl = dayShort.toLowerCase();
+    return tokens.some(function(x) { return String(x).toLowerCase().includes(dl); });
+}
+
+function isClientSpecialTrain(t) {
+    if (!t) return false;
+    if (t.isSpecial) return true;
+    var no = String(t.trainNo || '').trim();
+    var nm = String(t.trainName || t.name || '') + ' ' + String(t.type || t.tag || '');
+    return no.startsWith('0') || /\b(spl|special|holiday|festival|summer|suvidha|clone|tod)\b/i.test(nm);
+}
+
 // Process Trip & Transport Selection
 async function processTrip() {
-    var source = document.getElementById("sourceCity").value.trim();
-    var dest   = document.getElementById("destination").value.trim();
-    var days   = document.getElementById("days").value;
-    var budget = document.getElementById("budget").value;
-    var style  = document.getElementById("travelStyle").value;
-    var err    = document.getElementById("planError");
+    var source     = document.getElementById("sourceCity").value.trim();
+    var dest       = document.getElementById("destination").value.trim();
+    var travelDate = document.getElementById("travelDate").value;
+    var days       = document.getElementById("days").value;
+    var budget     = document.getElementById("budget").value;
+    var style      = document.getElementById("travelStyle").value;
+    var err        = document.getElementById("planError");
 
-    if (!source) { err.innerText = "Please enter your source city."; return; }
-    if (!dest)   { err.innerText = "Please enter your destination."; return; }
-    if (!days)   { err.innerText = "Please enter number of days."; return; }
-    if (!budget) { err.innerText = "Please enter your budget."; return; }
+    if (!source)     { err.innerText = "Please enter your source city."; return; }
+    if (!dest)       { err.innerText = "Please enter your destination."; return; }
+    if (!travelDate) { err.innerText = "Please select your travelling date."; return; }
+    if (!days)       { err.innerText = "Please enter number of days."; return; }
+    if (!budget)     { err.innerText = "Please enter your budget."; return; }
     err.innerText = "";
 
-    _tripFormData = { source, dest, days, budget: parseInt(budget), style, persons: planPersons, stay: planStay };
+    _tripFormData = { source, dest, travelDate, days, budget: parseInt(budget), style, persons: planPersons, stay: planStay };
     _tsPicked = null;
 
+    var dateInfo = parseClientDateInfo(travelDate);
     showPage("processingPage");
-    document.getElementById("procStatus").innerText   = "Finding transport options for your route...";
-    document.getElementById("aiStatusText").innerText = "🚆 Checking trains, buses & flights...";
+    document.getElementById("procStatus").innerText   = dateInfo
+        ? ("Checking trains & special trains for " + dateInfo.dayShort + ", " + dateInfo.formatted + "...")
+        : "Finding transport options for your route...";
+    document.getElementById("aiStatusText").innerText = "🚆 Checking trains, special trains, buses & flights...";
 
     try {
         let tr;
@@ -2043,7 +2141,7 @@ async function processTrip() {
             const resp = await fetch(`${API_BASE}/ai/transport`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ source, dest, persons: planPersons, budget: parseInt(budget) })
+                body: JSON.stringify({ source, dest, travelDate, persons: planPersons, budget: parseInt(budget) })
             });
             const resData = await resp.json();
             if (resData.success && resData.data) {
@@ -2053,7 +2151,7 @@ async function processTrip() {
             }
         } else {
             // Direct Groq fallback
-            const prompt = `You are an Indian transport expert. Return ONLY raw JSON with no markdown. For travel from ${source} to ${dest} for ${planPersons} persons with budget ₹${budget}, structure: {"trains":[], "buses":[], "flights":[], "local":""}.`;
+            const prompt = `You are an Indian transport expert. Return ONLY raw JSON with no markdown. For travel from ${source} to ${dest} on ${travelDate} for ${planPersons} persons with budget ₹${budget}, structure: {"trains":[], "buses":[], "flights":[], "local":""}.`;
             const text = await callDirectGroq(prompt, true);
             tr = JSON.parse(text.replace(/```json|```/g,'').trim());
         }
@@ -2061,6 +2159,7 @@ async function processTrip() {
         tr.trains  = tr.trains  || [];
         tr.buses   = tr.buses   || [];
         tr.flights = tr.flights || [];
+        tr.specialTrains = tr.specialTrains || [];
         tr.local   = tr.local   || '';
         _tsOptions = tr;
         renderTransportSelectPage(tr);
@@ -2072,14 +2171,16 @@ async function processTrip() {
 }
 
 function renderTransportSelectPage(tr) {
-    var persons = _tripFormData.persons;
-    var budget  = _tripFormData.budget;
-    var src     = _tripFormData.source.toUpperCase();
-    var dst     = _tripFormData.dest.toUpperCase();
+    var persons  = _tripFormData.persons;
+    var budget   = _tripFormData.budget;
+    var src      = _tripFormData.source.toUpperCase();
+    var dst      = _tripFormData.dest.toUpperCase();
+    var dateInfo = tr.travelDateInfo || parseClientDateInfo(_tripFormData.travelDate);
 
     var sourceInfo = tr.source || 'Verified IRCTC Trains & Commercial Airlines';
+    var dateMetaStr = dateInfo ? (' · 📅 ' + dateInfo.dayShort.toUpperCase() + ', ' + dateInfo.formatted.toUpperCase()) : '';
     document.getElementById('tsPageMeta').innerHTML = 
-        src + ' → ' + dst + ' · ' + persons + ' PERSON' + (persons > 1 ? 'S' : '') + ' · ₹' + budget.toLocaleString() + ' BUDGET'
+        src + ' → ' + dst + dateMetaStr + ' · ' + persons + ' PERSON' + (persons > 1 ? 'S' : '') + ' · ₹' + budget.toLocaleString() + ' BUDGET'
         + '<div style="margin-top:6px;display:inline-block;background:rgba(0,196,167,0.15);border:1px solid rgba(0,196,167,0.3);padding:3px 10px;border-radius:12px;color:#00c4a7;font-size:10px;letter-spacing:1px;">🛡️ ' + esc(sourceInfo) + '</div>';
 
     var hasFlights = tr.flights && tr.flights.length > 0;
@@ -2090,16 +2191,27 @@ function renderTransportSelectPage(tr) {
     function makeCard(type, id, icon, name, subname, duration, price, tag, item) {
         var total   = price * persons * 2;
         var pct     = Math.round((total / budget) * 100);
+        var isSpecialTrain = type === 'train' && item && isClientSpecialTrain(item);
+        var runsOnDate = (type === 'train' && item && dateInfo) ? checkClientTrainRunsOnDate(item, dateInfo.dayShort) : true;
         var tagCls  = tag === 'Budget Pick' ? 'budget' : (tag.includes('Fast') || tag.includes('Vande') || tag.includes('Rajdhani')) ? 'fast' : 'comfort';
-        var tagIcon = tag === 'Budget Pick' ? '💰' : (tag.includes('Fast') || tag.includes('Vande') || tag.includes('Rajdhani')) ? '⚡' : '🚆';
+        var tagIcon = isSpecialTrain ? '🎉' : (tag === 'Budget Pick' ? '💰' : (tag.includes('Fast') || tag.includes('Vande') || tag.includes('Rajdhani')) ? '⚡' : '🚆');
         var safeId  = id.replace(/-/g,'_');
         var safeName= name.replace(/'/g,"\\'");
 
         var officialBadge = type === 'train'
-            ? '<span class="ts-chip" style="background:rgba(0,151,214,0.15);border-color:rgba(0,151,214,0.4);color:#56c2f5;">🇮🇳 IRCTC Train</span>'
+            ? (isSpecialTrain
+                ? '<span class="ts-chip" style="background:rgba(255,193,7,0.18);border-color:rgba(255,193,7,0.55);color:#ffd166;">🎉 Special Train</span>'
+                : '<span class="ts-chip" style="background:rgba(0,151,214,0.15);border-color:rgba(0,151,214,0.4);color:#56c2f5;">🇮🇳 IRCTC Train</span>')
             : type === 'flight'
             ? '<span class="ts-chip" style="background:rgba(155,93,229,0.15);border-color:rgba(155,93,229,0.4);color:#b87fff;">✈️ Scheduled Flight</span>'
             : '<span class="ts-chip" style="background:rgba(244,162,97,0.15);border-color:rgba(244,162,97,0.4);color:#f4a261;">🚌 Roadways AC</span>';
+
+        var dateRunBadge = '';
+        if (type === 'train' && dateInfo) {
+            dateRunBadge = runsOnDate
+                ? '<span class="ts-chip" style="background:rgba(0,196,167,0.15);border-color:rgba(0,196,167,0.45);color:#00c4a7;">✅ Runs on ' + esc(dateInfo.dayShort) + '</span>'
+                : '<span class="ts-chip" style="background:rgba(255,107,107,0.14);border-color:rgba(255,107,107,0.4);color:#ff8a8a;">⚠️ Not on ' + esc(dateInfo.dayShort) + '</span>';
+        }
 
         var directLink = '';
         var irctcLink = tr.irctcSearchUrl || 'https://www.irctc.co.in/nget/train-search';
@@ -2114,8 +2226,9 @@ function renderTransportSelectPage(tr) {
         }
 
         var extraDetails = '';
-        if (item && item.daysOfRun) {
-            extraDetails += '<div style="font-size:11px;color:#7ab8d4;margin-top:3px;">📅 Runs: ' + esc(Array.isArray(item.daysOfRun) ? item.daysOfRun.join(', ') : item.daysOfRun) + '</div>';
+        var runsText = item && (Array.isArray(item.runningDays) ? item.runningDays.join(', ') : item.daysOfRun);
+        if (runsText) {
+            extraDetails += '<div style="font-size:11px;color:#7ab8d4;margin-top:3px;">📅 Runs: ' + esc(runsText) + '</div>';
         }
         if (item && (item.fromStation || item.fromAirport)) {
             var st = (item.fromStation || item.fromAirport) + ' ➔ ' + (item.toStation || item.toAirport);
@@ -2153,6 +2266,7 @@ function renderTransportSelectPage(tr) {
              +   '</div>'
              +   '<div class="ts-tr-chips">'
              +     officialBadge
+             +     dateRunBadge
              +     '<span class="ts-chip ' + tagCls + '">' + tagIcon + ' ' + esc(tag) + '</span>'
              +     '<span class="ts-chip dur">🕐 ' + esc(duration) + '</span>'
              +     '<span class="ts-chip pct">' + pct + '% of budget (both ways)</span>'
@@ -2171,9 +2285,46 @@ function renderTransportSelectPage(tr) {
     // Update Banner for All Trains
     _allRouteTrains = (tr.allTrains && tr.allTrains.length > 0) ? tr.allTrains : (tr.trains || []);
     var allTrainsCount = _allRouteTrains.length;
+    var runningOnDateCount = dateInfo
+        ? _allRouteTrains.filter(function(t) { return checkClientTrainRunsOnDate(t, dateInfo.dayShort); }).length
+        : allTrainsCount;
+    var specialTrainsList = (tr.specialTrains && tr.specialTrains.length > 0)
+        ? tr.specialTrains
+        : _allRouteTrains.filter(function(t) {
+            return isClientSpecialTrain(t) && (!dateInfo || checkClientTrainRunsOnDate(t, dateInfo.dayShort));
+        });
+
     var bannerTitle = document.getElementById('allTrainsBannerTitle');
     if (bannerTitle) {
-        bannerTitle.innerText = 'View All ' + (allTrainsCount > 0 ? allTrainsCount + ' ' : '') + 'Available Trains on this Route & Live IRCTC Seats';
+        bannerTitle.innerText = dateInfo
+            ? ('View All ' + (allTrainsCount > 0 ? allTrainsCount + ' ' : '') + 'Trains (' + runningOnDateCount + ' running on ' + dateInfo.dayShort + ', ' + dateInfo.formatted + ')')
+            : ('View All ' + (allTrainsCount > 0 ? allTrainsCount + ' ' : '') + 'Available Trains on this Route & Live IRCTC Seats');
+    }
+
+    if (dateInfo) {
+        var specialText = specialTrainsList.length > 0
+            ? ('<strong style="color:#ffd166;">' + specialTrainsList.length + ' Special Train(s)</strong> + ')
+            : '';
+        var advanceNote = (dateInfo.daysAhead > 20 && specialTrainsList.length === 0)
+            ? '<div style="margin-top:4px;color:#a8d8ea;font-size:11.5px;">💡 Planning ' + dateInfo.daysAhead + ' days ahead: Indian Railways often notifies extra Holiday/Festival Special Trains (0xxxx) 15–30 days prior — re-check Live Seats on ConfirmTkt / IRCTC closer to departure.</div>'
+            : '';
+        html += '<div style="background:rgba(0,196,167,0.08);border:1px solid rgba(0,196,167,0.3);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:12.5px;color:#c8e4f0;">'
+             + '<div>📅 <strong>Journey Date:</strong> <span style="color:#00c4a7;font-weight:700;">' + esc(dateInfo.dayFull + ', ' + dateInfo.formatted) + '</span> · '
+             + specialText + '<strong>' + runningOnDateCount + '</strong> scheduled train(s) run on ' + esc(dateInfo.dayShort) + '.</div>'
+             + advanceNote
+             + '</div>';
+    }
+
+    if (specialTrainsList.length > 0) {
+        html += '<div class="ts-section-label">🎉 Special Trains Running on ' + esc(dateInfo ? (dateInfo.dayShort + ', ' + dateInfo.formatted) : 'Selected Date') + ' <div class="ts-section-line"></div></div>';
+        specialTrainsList.forEach(function(st, i) {
+            var stName = st.name || ((st.trainNo ? st.trainNo + ' ' : '') + (st.trainName || 'Special Train'));
+            var stPrice = st.price || (st.classes && st.classes[0] ? st.classes[0].price : 400);
+            var stSub = st.subname || ((st.classes && st.classes.length)
+                ? st.classes.map(function(c) { return c.code + ': ₹' + c.price.toLocaleString('en-IN'); }).join(' • ')
+                : 'Holiday / Festival Special');
+            html += makeCard('train', 'special-' + i, '🎉', stName, stSub, st.duration || 'Express', stPrice, 'Special Train', st);
+        });
     }
 
     if (tr.trains && tr.trains.length) {
@@ -2184,7 +2335,7 @@ function renderTransportSelectPage(tr) {
         var totalTrainsAvailable = allTrainsCount > tr.trains.length ? allTrainsCount : tr.trains.length;
         html += '<div style="text-align:center;margin:12px 0 24px 0;">'
              +   '<button onclick="openAllTrainsModal()" style="width:100%;padding:13px 20px;background:linear-gradient(135deg, rgba(0,196,167,0.15), rgba(86,194,245,0.18));border:1.5px solid #00c4a7;border-radius:14px;color:#00c4a7;font-size:13.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 4px 15px rgba(0,196,167,0.12);transition:all 0.2s;">'
-             +     '<span>🔍 View All ' + totalTrainsAvailable + ' Trains between these Stations (Where Is My Train &amp; IRCTC Timetable)</span>'
+             +     '<span>🔍 View All ' + totalTrainsAvailable + ' Trains &amp; Filter by ' + esc(dateInfo ? dateInfo.dayShort : 'Date') + ' / Special Trains</span>'
              +     '<span style="background:#00c4a7;color:#05141e;border-radius:20px;padding:3px 12px;font-size:12px;font-weight:800;">' + totalTrainsAvailable + ' Trains ➔</span>'
              +   '</button>'
              + '</div>';
@@ -2214,6 +2365,47 @@ function renderTransportSelectPage(tr) {
 var _allRouteTrains = [];
 var _currentTrainClassFilter = 'ALL';
 var _currentTrainSearchQuery = '';
+var _filterRunningOnDate = false;
+var _filterSpecialOnly = false;
+
+function updateAllTrainsFilterPills() {
+    var dateBtn = document.getElementById('trainDateFilterBtn');
+    var splBtn = document.getElementById('trainSpecialFilterBtn');
+    var dateInfo = parseClientDateInfo(_tripFormData && _tripFormData.travelDate);
+    if (dateBtn) {
+        dateBtn.classList.toggle('active', _filterRunningOnDate);
+        dateBtn.innerText = dateInfo
+            ? ('📅 Running on ' + dateInfo.dayShort + ' (' + dateInfo.formatted + ')')
+            : '📅 Running on Selected Date';
+    }
+    if (splBtn) {
+        splBtn.classList.toggle('active', _filterSpecialOnly);
+    }
+}
+
+function toggleAllTrainsDateFilter() {
+    _filterRunningOnDate = !_filterRunningOnDate;
+    updateAllTrainsFilterPills();
+    renderAllTrainsList(_allRouteTrains);
+}
+
+function toggleAllTrainsSpecialFilter() {
+    _filterSpecialOnly = !_filterSpecialOnly;
+    updateAllTrainsFilterPills();
+    renderAllTrainsList(_allRouteTrains);
+}
+
+function resetAllTrainsFilters() {
+    _filterRunningOnDate = false;
+    _filterSpecialOnly = false;
+    _currentTrainClassFilter = 'ALL';
+    _currentTrainSearchQuery = '';
+    var searchInp = document.getElementById('trainSearchFilterInput');
+    if (searchInp) searchInp.value = '';
+    filterAllTrainsClass('ALL');
+    updateAllTrainsFilterPills();
+    renderAllTrainsList(_allRouteTrains);
+}
 
 function filterAllTrainsSearch(q) {
     _currentTrainSearchQuery = (q || '').toLowerCase().trim();
@@ -2223,10 +2415,18 @@ function filterAllTrainsSearch(q) {
 async function openAllTrainsModal() {
     var src = (_tripFormData && _tripFormData.source) ? _tripFormData.source : 'Hyderabad';
     var dst = (_tripFormData && _tripFormData.dest) ? _tripFormData.dest : 'Goa';
+    var travelDate = (_tripFormData && _tripFormData.travelDate) ? _tripFormData.travelDate : '';
+    var dateInfo = parseClientDateInfo(travelDate);
+
+    _filterRunningOnDate = Boolean(dateInfo);
+    _filterSpecialOnly = false;
+    updateAllTrainsFilterPills();
 
     document.getElementById('allTrainsModal').classList.add('open');
     document.getElementById('allTrainsModalRoute').innerText = 
-        (src || '').toUpperCase() + ' ➔ ' + (dst || '').toUpperCase() + ' (Where Is My Train & IRCTC Official Timetable)';
+        (src || '').toUpperCase() + ' ➔ ' + (dst || '').toUpperCase()
+        + (dateInfo ? (' · 📅 ' + dateInfo.dayShort + ', ' + dateInfo.formatted) : '')
+        + ' (Where Is My Train & IRCTC Official Timetable)';
 
     // Update IRCTC and ConfirmTkt links
     var irctcLink = (_tsOptions && _tsOptions.irctcSearchUrl) ? _tsOptions.irctcSearchUrl : 'https://www.irctc.co.in/nget/train-search';
@@ -2245,7 +2445,8 @@ async function openAllTrainsModal() {
         '<div class="ts-loading"><div class="mini-loader"></div> Fetching all trains from Indian Railways timetable (Where Is My Train)...</div>';
 
     try {
-        var resp = await fetch(`${API_BASE}/trains/all?source=${encodeURIComponent(src)}&dest=${encodeURIComponent(dst)}`);
+        var dateParam = travelDate ? ('&date=' + encodeURIComponent(travelDate)) : '';
+        var resp = await fetch(`${API_BASE}/trains/all?source=${encodeURIComponent(src)}&dest=${encodeURIComponent(dst)}${dateParam}`);
         var data = await resp.json();
         if (data.success && data.data && data.data.trains && data.data.trains.length > 0) {
             _allRouteTrains = data.data.trains;
@@ -2269,12 +2470,28 @@ function filterAllTrainsClass(cls) {
 
 function renderAllTrainsList(trains) {
     var container = document.getElementById('allTrainsListContainer');
+    var summaryEl = document.getElementById('allTrainsFilterSummary');
     if (!trains || trains.length === 0) {
+        if (summaryEl) summaryEl.innerText = '0 trains found';
         container.innerHTML = '<div style="color:#7ab8d4;text-align:center;padding:24px;font-size:13px;">No direct trains found for this route. Try connecting via Delhi, Mumbai, or Secunderabad.</div>';
         return;
     }
 
+    var dateInfo = parseClientDateInfo(_tripFormData && _tripFormData.travelDate);
     var filtered = trains;
+
+    if (_filterRunningOnDate && dateInfo) {
+        filtered = filtered.filter(function(t) {
+            return checkClientTrainRunsOnDate(t, dateInfo.dayShort);
+        });
+    }
+
+    if (_filterSpecialOnly) {
+        filtered = filtered.filter(function(t) {
+            return isClientSpecialTrain(t);
+        });
+    }
+
     if (_currentTrainClassFilter !== 'ALL') {
         filtered = filtered.filter(function(t) {
             if (t.classes && Array.isArray(t.classes)) {
@@ -2297,6 +2514,19 @@ function renderAllTrainsList(trains) {
         });
     }
 
+    var specialMatched = filtered.filter(function(t) { return isClientSpecialTrain(t); }).length;
+    if (summaryEl) {
+        summaryEl.innerText = 'Showing ' + filtered.length + ' of ' + trains.length + ' trains' + (specialMatched > 0 ? (' · ' + specialMatched + ' Special') : '');
+    }
+
+    if (filtered.length === 0) {
+        container.innerHTML = '<div style="color:#7ab8d4;text-align:center;padding:24px;font-size:13px;">'
+            + 'No trains matched the current filters' + (_filterSpecialOnly ? ' (no Special Trains listed for this day/filter yet).' : '.')
+            + '<div style="margin-top:12px;"><button class="pack-cat-btn active" onclick="resetAllTrainsFilters()">Show All ' + trains.length + ' Trains</button></div>'
+            + '</div>';
+        return;
+    }
+
     var persons = _tripFormData.persons || 1;
     var html = '';
 
@@ -2304,6 +2534,8 @@ function renderAllTrainsList(trains) {
         var daysText = Array.isArray(t.runningDays) ? t.runningDays.join(', ') : (t.daysOfRun || 'Daily');
         var basePrice = t.price || (t.classes && t.classes[0] ? t.classes[0].price : 400);
         var totalBothWays = basePrice * persons * 2;
+        var isSpecial = isClientSpecialTrain(t);
+        var runsToday = dateInfo ? checkClientTrainRunsOnDate(t, dateInfo.dayShort) : true;
 
         var classPills = '';
         if (t.classes && Array.isArray(t.classes)) {
@@ -2336,12 +2568,24 @@ function renderAllTrainsList(trains) {
                 + '</div>';
         }
 
-        html += '<div style="background:rgba(255,255,255,0.05);border:1px solid rgba(86,194,245,0.22);border-radius:14px;padding:16px;margin-bottom:12px;transition:all 0.2s;">'
+        var badgesHtml = '';
+        if (isSpecial) {
+            badgesHtml += '<span style="background:rgba(255,193,7,0.18);border:1px solid rgba(255,193,7,0.5);color:#ffd166;padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:700;margin-right:6px;">🎉 SPECIAL TRAIN</span>';
+        }
+        if (dateInfo) {
+            badgesHtml += runsToday
+                ? '<span style="background:rgba(0,196,167,0.14);border:1px solid rgba(0,196,167,0.4);color:#00c4a7;padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:700;">✅ Runs on ' + esc(dateInfo.dayShort) + '</span>'
+                : '<span style="background:rgba(255,107,107,0.12);border:1px solid rgba(255,107,107,0.35);color:#ff8a8a;padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:700;">⚠️ Does not run on ' + esc(dateInfo.dayShort) + '</span>';
+        }
+
+        var cardBorder = isSpecial ? 'rgba(255,193,7,0.45)' : 'rgba(86,194,245,0.22)';
+        html += '<div style="background:rgba(255,255,255,0.05);border:1px solid ' + cardBorder + ';border-radius:14px;padding:16px;margin-bottom:12px;transition:all 0.2s;">'
             + '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">'
             +   '<div>'
             +     '<div style="font-size:16px;font-weight:700;color:#fff;">' + esc(displayName) + '</div>'
+            +     (badgesHtml ? '<div style="margin-top:5px;">' + badgesHtml + '</div>' : '')
             +     routeInfo
-            +     '<div style="font-size:11.5px;color:#56c2f5;margin-top:3px;">' + esc(t.type || 'Indian Railways Official') + ' · Train #' + esc(t.trainNo || '') + ' · <span style="color:#00c4a7;font-weight:700;">Where Is My Train Verified ✓</span></div>'
+            +     '<div style="font-size:11.5px;color:#56c2f5;margin-top:4px;">' + esc(t.type || 'Indian Railways Official') + ' · Train #' + esc(t.trainNo || '') + ' · <span style="color:#00c4a7;font-weight:700;">Where Is My Train Verified ✓</span></div>'
             +   '</div>'
             +   '<div style="text-align:right;">'
             +     '<div style="font-size:18px;font-weight:700;color:#00c4a7;font-family:\'Playfair Display\',serif;">₹' + basePrice.toLocaleString() + '</div>'
@@ -2447,8 +2691,9 @@ function proceedAnyway() {
 
 async function generateFullPlan(remainingBudget) {
     var t = _tripFormData;
+    var dateInfo = parseClientDateInfo(t.travelDate);
     aiTripData = {
-        source: t.source, dest: t.dest, days: t.days,
+        source: t.source, dest: t.dest, travelDate: t.travelDate, days: t.days,
         budget: remainingBudget, style: t.style,
         persons: t.persons, stay: t.stay,
         transport: _tsPicked ? _tsPicked.name : 'Own arrangement'
@@ -2462,6 +2707,8 @@ async function generateFullPlan(remainingBudget) {
 
     document.getElementById("resSource").innerText      = t.source;
     document.getElementById("resDestination").innerText = t.dest;
+    var resDateEl = document.getElementById("resTravelDate");
+    if (resDateEl) resDateEl.innerText = dateInfo ? (dateInfo.dayFull + ', ' + dateInfo.formatted) : (t.travelDate || 'Flexible');
     document.getElementById("resDays").innerText        = t.days;
     document.getElementById("resPersons").innerText     = t.persons + (t.persons > 1 ? " persons" : " person");
     document.getElementById("resBudget").innerText      = t.budget.toLocaleString();
@@ -2522,10 +2769,11 @@ async function loadAiTab(tab) {
                     source: aiTripData.source,
                     dest: aiTripData.dest,
                     days: aiTripData.days,
+                    travelDate: aiTripData.travelDate,
                     persons: aiTripData.persons,
                     budget: aiTripData.budget,
                     style: aiTripData.style,
-                    stay: aiTripData.stay
+                                        stay: aiTripData.stay
                 })
             });
             const data = await resp.json();
@@ -3163,17 +3411,20 @@ async function delTrip(id) {
 
 function shareWhatsApp() {
     if (!aiTripData || !aiTripData.dest) return;
-    var msg = `${aiTripData.source} to ${aiTripData.dest} - ${aiTripData.days} days - ₹${parseInt(aiTripData.budget).toLocaleString()} - Planned with SmartTour`;
+    var dt = aiTripData.travelDate ? (' on ' + aiTripData.travelDate) : '';
+    var msg = `${aiTripData.source} to ${aiTripData.dest}${dt} - ${aiTripData.days} days - ₹${parseInt(aiTripData.budget).toLocaleString()} - Planned with SmartTour`;
     window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
 }
 function shareCopy() {
     if (!aiTripData || !aiTripData.dest) return;
-    navigator.clipboard.writeText(`${aiTripData.source} to ${aiTripData.dest} | ${aiTripData.days} days | ₹${parseInt(aiTripData.budget).toLocaleString()}`);
+    var dt = aiTripData.travelDate ? (' | ' + aiTripData.travelDate) : '';
+    navigator.clipboard.writeText(`${aiTripData.source} to ${aiTripData.dest}${dt} | ${aiTripData.days} days | ₹${parseInt(aiTripData.budget).toLocaleString()}`);
     showToast('Copied to clipboard!');
 }
 function shareEmail() {
     if (!aiTripData || !aiTripData.dest) return;
-    window.open(`mailto:?subject=My Trip: ${aiTripData.source} to ${aiTripData.dest}&body=Trip from ${aiTripData.source} to ${aiTripData.dest}%0ADays: ${aiTripData.days}%0ABudget: ₹${parseInt(aiTripData.budget).toLocaleString()}`);
+    var dt = aiTripData.travelDate ? ('%0ATravel Date: ' + aiTripData.travelDate) : '';
+    window.open(`mailto:?subject=My Trip: ${aiTripData.source} to ${aiTripData.dest}&body=Trip from ${aiTripData.source} to ${aiTripData.dest}${dt}%0ADays: ${aiTripData.days}%0ABudget: ₹${parseInt(aiTripData.budget).toLocaleString()}`);
 }
 function printTripPlan() {
     if (!aiTripData || !aiTripData.dest) { showToast('Plan a trip first!'); return; }
@@ -3182,7 +3433,7 @@ function printTripPlan() {
     var summ = document.getElementById('tripSummaryBody') ? document.getElementById('tripSummaryBody').innerText : '';
     var content = `<html><head><meta charset="UTF-8"><title>SmartTour Itinerary</title><style>body{font-family:Arial,sans-serif;max-width:800px;margin:40px auto;color:#222;line-height:1.7}h1{color:#0097d6}h2{color:#00796b}.info{background:#f0f9ff;padding:14px;border-radius:8px;margin-bottom:18px}pre{white-space:pre-wrap;font-family:inherit}</style></head><body>`
         + `<h1>SmartTour Trip Plan</h1>`
-        + `<div class="info"><b>From:</b> ${aiTripData.source} to ${aiTripData.dest}<br><b>Days:</b> ${aiTripData.days} | <b>Budget:</b> ₹${parseInt(aiTripData.budget).toLocaleString()}<br><b>Date:</b> ${new Date().toLocaleDateString()}</div>`
+        + `<div class="info"><b>From:</b> ${aiTripData.source} to ${aiTripData.dest}<br><b>Travel Date:</b> ${aiTripData.travelDate || new Date().toLocaleDateString()} | <b>Days:</b> ${aiTripData.days} | <b>Budget:</b> ₹${parseInt(aiTripData.budget).toLocaleString()}</div>`
         + `<h2>Trip Summary</h2><pre>${summ}</pre>`
         + `<h2>Itinerary</h2><pre>${itin}</pre>`
         + `</body></html>`;
@@ -3200,6 +3451,7 @@ window.addEventListener('DOMContentLoaded', async function() {
         document.getElementById('themeToggle').innerHTML = '&#9728;';
     }
     loadPackingList();
+    initTravelDatePicker();
 
     // Check backend connection and fetch destinations
     await checkBackendHealth();
