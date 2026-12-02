@@ -233,9 +233,13 @@ router.post('/transport', async (req, res, next) => {
 // @desc    Generate content for specific AI tabs (itinerary, hotels, food, budget)
 router.post('/tab', async (req, res, next) => {
   try {
-    const { tab, source, dest, days, persons, budget, style, stay, travelDate, date, customNotes } = req.body;
+    const { tab, source, dest, days, persons, budget, style, stay, travelDate, date, customNotes, language } = req.body;
     const dateInfo = parseTravelDateInfo(travelDate || date || null);
     const dateStr = dateInfo ? ` | Start Date: ${dateInfo.formatted} (${dateInfo.dayFull})` : '';
+    const targetLang = typeof language === 'string' && language.trim() ? language.trim().slice(0, 60) : 'English';
+    const langInstruction = targetLang.toLowerCase() !== 'english'
+      ? `\n\nLANGUAGE REQUIREMENT: Write your entire response naturally in ${targetLang} (keep ₹ amounts, place names, and Day 1 / Day 2 markers clear and readable).`
+      : `\n\nLANGUAGE REQUIREMENT: Write strictly in clear, natural English.`;
 
     const stayNote =
       stay === 'relative'
@@ -250,22 +254,22 @@ router.post('/tab', async (req, res, next) => {
 
     const cleanCustomNotes = typeof customNotes === 'string' ? customNotes.trim().slice(0, 800) : '';
     const customNotesInstruction = cleanCustomNotes
-      ? `\n\nUSER'S CUSTOM SCHEDULE, FIXED SLOTS & PRIORITY PREFERENCES (Note: may be in English or Telugu-English/Tanglish — MUST obey strictly):\n"${cleanCustomNotes}"\nLock any exact date/time slots mentioned (such as Tirumala Darshanam, temple slots, boat timings, check-in) with realistic queue/travel buffers before & after, and put any "first visit" places at the requested priority order.`
+      ? `\n\nUSER'S CUSTOM SCHEDULE, FIXED SLOTS & PRIORITY PREFERENCES (Note: may be phrased in English or transliterated regional phrasing — MUST obey strictly):\n"${cleanCustomNotes}"\nLock any exact date/time slots mentioned (such as Tirumala Darshan, temple slots, boat timings, check-in) with realistic queue/travel buffers before & after, and put any "first visit" places at the requested priority order.`
       : '';
 
     const prompts = {
-      itinerary: `You are an expert Indian travel planner. Create a detailed ${days}-day itinerary for a trip from ${source} to ${dest}.\n${ctx}\nGive a day-by-day plan with morning, afternoon and evening activities. Include specific place names, timings, and quick tips. ${itineraryDateInstruction}${customNotesInstruction}\nUse emojis for readability. End with 2-3 golden travel tips.`,
+      itinerary: `You are an expert Indian travel planner. Create a detailed ${days}-day itinerary for a trip from ${source} to ${dest}.\n${ctx}\nGive a day-by-day plan with morning, afternoon and evening activities. Include specific place names, timings, and quick tips. ${itineraryDateInstruction}${customNotesInstruction}\nUse emojis for readability. End with 2-3 golden travel tips.${langInstruction}`,
 
       hotels:
         stay === 'relative'
-          ? `The traveller is staying at a relative's house in ${dest} — accommodation is FREE.\n${ctx}\nGive warm, practical advice: etiquette tips for being a good houseguest, what gifts to bring from ${source}, how to explore independently, and how the saved accommodation money can be used for better experiences. Use emojis.`
-          : `Recommend the best hotels/guesthouses in ${dest} for a ${style} traveller.\n${ctx}\nList 4-5 real hotels with name, price range per night (₹), key amenities, and who it's best for. Also mention booking platforms like MakeMyTrip, Goibibo, OYO.${dateInfo ? ` Include seasonal availability tips for ${dateInfo.formatted}.` : ''} Use emojis.`,
+          ? `The traveller is staying at a relative's house in ${dest} — accommodation is FREE.\n${ctx}\nGive warm, practical advice: etiquette tips for being a good houseguest, what gifts to bring from ${source}, how to explore independently, and how the saved accommodation money can be used for better experiences. Use emojis.${langInstruction}`
+          : `Recommend the best hotels/guesthouses in ${dest} for a ${style} traveller.\n${ctx}\nList 4-5 real hotels with name, price range per night (₹), key amenities, and who it's best for. Also mention booking platforms like MakeMyTrip, Goibibo, OYO.${dateInfo ? ` Include seasonal availability tips for ${dateInfo.formatted}.` : ''} Use emojis.${langInstruction}`,
 
-      food: `Recommend must-try food in ${dest} for a ${style} traveller.\n${ctx}\nInclude: 5 iconic local dishes with ₹ prices, 3-4 famous restaurants or dhabas, street food spots, food tips (veg/non-veg, hygiene). Use emojis and make it mouth-watering!`,
+      food: `Recommend must-try food in ${dest} for a ${style} traveller.\n${ctx}\nInclude: 5 iconic local dishes with ₹ prices, 3-4 famous restaurants or dhabas, street food spots, food tips (veg/non-veg, hygiene). Use emojis and make it mouth-watering!${langInstruction}`,
 
       budget: `Create a detailed budget breakdown for this trip.\n${ctx}\nProvide a clear breakdown: Transport to/from, Local Transport, Accommodation, Food per day, Entry tickets, Shopping/misc. Show amounts in ₹ for all ${persons} person(s). Add cost-saving tips. State if the budget is sufficient. ${
         stay === 'relative' ? 'Highlight savings from ₹0 accommodation.' : ''
-      }`,
+      }${langInstruction}`,
     };
 
     const targetPrompt = prompts[tab] || prompts.itinerary;
@@ -295,6 +299,7 @@ router.post('/replan', async (req, res, next) => {
       currentItinerary,
       userUpdate,
       replanMode,
+      language,
     } = req.body;
 
     const cleanUpdate = typeof userUpdate === 'string' ? userUpdate.trim().slice(0, 1000) : '';
@@ -305,6 +310,7 @@ router.post('/replan', async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Destination is required for replanning.' });
     }
 
+    const targetLang = typeof language === 'string' && language.trim() ? language.trim().slice(0, 60) : 'English';
     const dateInfo = parseTravelDateInfo(travelDate || date || null);
     const dateStr = dateInfo ? `${dateInfo.formatted} (${dateInfo.dayFull})` : 'Flexible start date';
     const stayNote = stay === 'relative' ? "Staying at relative's house (₹0)" : 'Hotel/guesthouse stay';
@@ -313,13 +319,12 @@ router.post('/replan', async (req, res, next) => {
     const modeGuidance = {
       fixed_slot: 'Focus on locking the fixed appointment/darshan/booking time exactly as requested, adding realistic travel & queue buffers before and after, and shifting surrounding attractions smoothly.',
       visit_first: 'Prioritize visiting the requested place first in the specified slot, then optimize remaining sights geographically so there is minimal backtracking.',
-      missed_delayed: 'The traveller was delayed or missed a planned activity ("avvale"). Reschedule missed high-priority spots into later open slots or swap nearby open alternatives without breaking already-finished parts.',
+      missed_delayed: 'The traveller was delayed or missed a planned activity. Reschedule missed high-priority spots into later open slots or swap nearby open alternatives without breaking already-finished parts.',
       closed_swap: 'Replace the closed/unavailable attraction with the best open nearby alternative matching the same travel style and pace.',
     };
 
     const prompt =
       `You are an adaptive Indian travel planner helping a traveller customize or recover their live trip in real time.\n` +
-      `Note: The user may write in English or Telugu-English (Tanglish, e.g., "darshanam undi", "first chudali", "avvale" meaning didn't happen/missed, "tarvata" meaning after).\n\n` +
       `TRIP DETAILS:\n` +
       `Route: ${source || 'Origin'} → ${dest} | Days: ${days || 3} | Start Date: ${dateStr} | Persons: ${persons || 1} | Remaining Budget: ₹${Number(budget || 0).toLocaleString()} | Style: ${style || 'comfort'} | ${stayNote} | Transport: ${transport || 'Planned transit'}\n\n` +
       (trimmedPlan ? `CURRENT ITINERARY:\n${trimmedPlan}\n\n` : '') +
@@ -328,8 +333,8 @@ router.post('/replan', async (req, res, next) => {
       `RULES:\n` +
       `1. Start with a concise "🔄 What Changed" section (2-3 bullet points) confirming the locked time, reordered place, or rescheduled missed spot.\n` +
       `2. Then output the COMPLETE updated ${days || 3}-day plan (Day 1, Day 2, etc.${dateInfo ? ` starting ${dateInfo.formatted}, ${dateInfo.dayFull}` : ''}) with Morning, Afternoon, and Evening timings.\n` +
-      `3. Keep transitions realistic (account for darshan queue hours, temple closing breaks, traffic, and meal times).\n` +
-      `4. Respond clearly in English with helpful emojis for readability.`;
+      `3. Keep transitions realistic (account for queue hours, temple closing breaks, traffic, and meal times).\n` +
+      `4. Write the entire output clearly in ${targetLang} with helpful emojis for readability.`;
 
     const text = await callGroq(prompt, false);
     res.status(200).json({ success: true, text });
@@ -342,9 +347,10 @@ router.post('/replan', async (req, res, next) => {
 // @desc    Generate financial trip summary card
 router.post('/summary', async (req, res, next) => {
   try {
-    const { source, dest, days, persons, budget, style, stay, travelDate, date } = req.body;
+    const { source, dest, days, persons, budget, style, stay, travelDate, date, language } = req.body;
     const dateInfo = parseTravelDateInfo(travelDate || date || null);
     const dateStr = dateInfo ? ` | Start Date: ${dateInfo.formatted} (${dateInfo.dayFull})` : '';
+    const targetLang = typeof language === 'string' && language.trim() ? language.trim().slice(0, 60) : 'English';
     const stayNote =
       stay === 'relative'
         ? "staying at relative's house (hotel cost = ₹0)"
@@ -363,7 +369,7 @@ router.post('/summary', async (req, res, next) => {
       `  "must_carry": "Comma-separated practical items to carry",\n` +
       `  "best_time": "Best months to visit ${dest} with weather note",\n` +
       `  "money_tip": "2-3 practical money-saving tips specific to ${dest}"\n` +
-      `}\nBe specific with ₹ amounts. Keep values concise but informative.`;
+      `}\nBe specific with ₹ amounts. Keep values concise, informative, and written strictly in ${targetLang} (keep JSON keys in English exactly as shown).`;
 
     const text = await callGroq(prompt, true);
     const cleaned = text.replace(/```json|```/g, '').trim();
@@ -371,6 +377,47 @@ router.post('/summary', async (req, res, next) => {
     const parsed = JSON.parse(match ? match[0] : cleaned);
 
     res.status(200).json({ success: true, data: parsed });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// @route   POST /api/ai/translate
+// @desc    Translate Trip Summary and Itinerary/Tab content into any user-chosen language
+router.post('/translate', async (req, res, next) => {
+  try {
+    const { targetLanguage, summaryData, tabText } = req.body;
+    const lang = typeof targetLanguage === 'string' ? targetLanguage.trim().slice(0, 60) : '';
+    if (!lang) {
+      return res.status(400).json({ success: false, message: 'Target language is required.' });
+    }
+
+    const payloadToTranslate = {
+      summaryData: summaryData || null,
+      tabText: typeof tabText === 'string' ? tabText.slice(0, 6000) : '',
+    };
+
+    const prompt =
+      `You are an accurate, natural travel translator.\n` +
+      `Translate the values in the JSON below into ${lang}.\n` +
+      `RULES:\n` +
+      `1. Return ONLY a valid JSON object (no markdown fences) with exact keys: "summaryData" and "tabText".\n` +
+      `2. Inside "summaryData", keep ALL 8 JSON keys EXACTLY in English (travel_cost, hotel_cost, food_activities, grand_total, balance_left, must_carry, best_time, money_tip) and translate only their string values into natural ${lang}.\n` +
+      `3. Inside "tabText", preserve line breaks, headings (Day 1, Day 2...), bullet lists, emojis, and ₹ amounts while translating the text cleanly into ${lang}.\n` +
+      `4. Keep city names, train numbers, and ₹ currency numbers accurate.\n\n` +
+      `INPUT JSON:\n${JSON.stringify(payloadToTranslate)}`;
+
+    const raw = await callGroq(prompt, true);
+    const cleaned = raw.replace(/```json|```/g, '').trim();
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    const parsed = JSON.parse(match ? match[0] : cleaned);
+
+    res.status(200).json({
+      success: true,
+      targetLanguage: lang,
+      summaryData: parsed.summaryData || summaryData,
+      tabText: parsed.tabText !== undefined ? parsed.tabText : tabText,
+    });
   } catch (error) {
     next(error);
   }

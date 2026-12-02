@@ -155,22 +155,51 @@
         @keyframes spin { 100% { transform: rotate(360deg); } }
 
         /* RESULT */
-        #resultPage { background: linear-gradient(135deg, rgba(10,25,40,0.85), rgba(5,30,55,0.90)), url('https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=1600&q=80') center/cover no-repeat fixed; padding: 40px 20px; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; }
-        .result-banner { width: 100%; max-width: 560px; border-radius: 20px; overflow: hidden; position: relative; margin-bottom: 24px; box-shadow: 0 16px 50px rgba(0,0,0,0.5); }
-        .result-banner img { width: 100%; height: 200px; object-fit: cover; display: block; }
-        .result-banner-overlay { position: absolute; inset: 0; background: linear-gradient(135deg, rgba(0,151,214,0.55), rgba(0,196,167,0.55)); display: flex; align-items: center; justify-content: center; font-family: 'Playfair Display', serif; font-size: 26px; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,0.5); }
-        .result-card { background: rgba(255,255,255,0.07); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; padding: 32px; width: 100%; max-width: 560px; margin-bottom: 20px; box-shadow: 0 16px 50px rgba(0,0,0,0.4); }
-        .result-card h2 { font-family: 'Playfair Display', serif; color: #fff; font-size: 26px; margin-bottom: 20px; }
-        .result-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        #resultPage { background: linear-gradient(135deg, rgba(10,25,40,0.88), rgba(5,25,45,0.94)), url('https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=1600&q=80') center/cover no-repeat fixed; padding: 36px 18px 80px; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 100vh; }
+        .result-banner { width: 100%; max-width: 760px; border-radius: 22px; overflow: hidden; position: relative; margin-bottom: 18px; box-shadow: 0 18px 45px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); }
+        .result-banner img { width: 100%; height: 165px; object-fit: cover; display: block; }
+        .result-banner-overlay { position: absolute; inset: 0; background: linear-gradient(135deg, rgba(4,28,48,0.68), rgba(0,151,214,0.45)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; text-align: center; }
+        .result-banner-title { font-family: 'Playfair Display', serif; font-size: 27px; font-weight: 700; color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,0.5); }
+        .result-banner-sub { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #a8e6ff; background: rgba(0,0,0,0.32); padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.18); }
+
+        .trip-overview-card { width: 100%; max-width: 760px; background: linear-gradient(145deg, rgba(16,36,54,0.92), rgba(10,24,38,0.96)); backdrop-filter: blur(16px); border: 1px solid rgba(86,194,245,0.22); border-radius: 20px; padding: 20px 22px; margin-bottom: 18px; box-shadow: 0 14px 38px rgba(0,0,0,0.4); }
+        .overview-route-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .overview-route-title { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .overview-route-arrow { color: #00c4a7; font-size: 18px; }
+        .overview-date-pill { background: rgba(0,196,167,0.14); border: 1px solid rgba(0,196,167,0.38); color: #00c4a7; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+        .overview-stats-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+        .overview-stat-tile { background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 10px 12px; }
+        .overview-stat-label { color: #7ab8d4; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; margin-bottom: 4px; }
+        .overview-stat-val { color: #fff; font-size: 13.5px; font-weight: 700; word-break: break-word; }
+
+        .lang-bar-wrap { width: 100%; max-width: 760px; background: rgba(255,255,255,0.055); backdrop-filter: blur(14px); border: 1px solid rgba(86,194,245,0.22); border-radius: 16px; padding: 12px 16px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 10px; }
+        .lang-bar-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .lang-bar-title { font-size: 12.5px; font-weight: 800; color: #56c2f5; display: flex; align-items: center; gap: 6px; }
+        .lang-pills-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .lang-pill { padding: 5px 12px; border-radius: 20px; border: 1px solid rgba(86,194,245,0.28); background: rgba(255,255,255,0.05); color: #c8e4f0; font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: 'Nunito', sans-serif; transition: all 0.2s; }
+        .lang-pill:hover { border-color: #56c2f5; background: rgba(86,194,245,0.12); }
+        .lang-pill.active { background: linear-gradient(135deg,#0097d6,#00c4a7); border-color: transparent; color: #fff; }
+        .custom-lang-box { display: none; gap: 8px; align-items: center; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.08); }
+        .custom-lang-box.show { display: flex; }
+
+        .result-card { background: rgba(255,255,255,0.07); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; padding: 28px; width: 100%; max-width: 760px; margin-bottom: 20px; box-shadow: 0 16px 50px rgba(0,0,0,0.4); }
+        .result-card h2 { font-family: 'Playfair Display', serif; color: #fff; font-size: 24px; margin-bottom: 16px; }
+        .result-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
         .result-row:last-of-type { border-bottom: none; }
         .result-row .label { color: #7ab8d4; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
-        .result-row .value { color: #fff; font-weight: 700; font-size: 16px; }
+        .result-row .value { color: #fff; font-weight: 700; font-size: 15px; }
         .features-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 20px; }
         .feature-item { background: linear-gradient(135deg, rgba(0,151,214,0.15), rgba(0,196,167,0.15)); border: 1px solid rgba(86,194,245,0.25); border-radius: 12px; padding: 16px 12px; text-align: center; }
         .feature-item .icon { font-size: 24px; margin-bottom: 8px; }
         .feature-item .feat-label { color: #a8d8ea; font-size: 12px; font-weight: 700; }
-        .btn-back { padding: 14px 40px; background: transparent; border: 2px solid #0097d6; color: #56c2f5; border-radius: 12px; font-size: 15px; font-weight: 700; font-family: 'Nunito', sans-serif; cursor: pointer; transition: all 0.2s; }
+        .btn-back { margin-top: 10px; padding: 14px 40px; background: transparent; border: 2px solid #0097d6; color: #56c2f5; border-radius: 12px; font-size: 15px; font-weight: 700; font-family: 'Nunito', sans-serif; cursor: pointer; transition: all 0.2s; }
         .btn-back:hover { background: rgba(0,151,214,0.15); transform: translateY(-2px); }
+
+        @media (max-width: 680px) {
+            .overview-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .ts-kpi-grid { grid-template-columns: 1fr !important; }
+            .ts-insights-grid { grid-template-columns: 1fr !important; }
+        }
 
         /* PERSONS CONTROL */
         .persons-row { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
@@ -216,20 +245,26 @@
         .stay-option.selected .stay-savings-note { display: block; }
 
         /* TRIP SUMMARY CARD */
-        .trip-summary-wrap { width: 100%; max-width: 700px; margin-bottom: 20px; }
-        .trip-summary-card { background: #0f1f2e; border: 1px solid rgba(86,194,245,0.2); border-radius: 16px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
-        .trip-summary-header { background: linear-gradient(135deg, #0f2a3a, #0a1e2e); padding: 14px 20px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(86,194,245,0.15); }
-        .trip-summary-header .ts-icon { font-size: 18px; }
-        .trip-summary-header h3 { font-family: 'Playfair Display', serif; color: #fff; font-size: 18px; }
-        .ts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
-        .ts-cell { padding: 16px 20px; border-bottom: 1px solid rgba(255,255,255,0.06); border-right: 1px solid rgba(255,255,255,0.06); }
-        .ts-cell:nth-child(even) { border-right: none; }
-        .ts-cell:nth-last-child(-n+2) { border-bottom: none; }
-        .ts-cell.full-width { grid-column: 1 / -1; border-right: none; }
-        .ts-label { color: #56c2f5; font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
-        .ts-value { color: #e0f0ff; font-size: 13px; line-height: 1.55; font-weight: 600; }
-        .ts-value.highlight { color: #00c4a7; font-size: 20px; font-weight: 700; font-family: 'Playfair Display', serif; }
-        .ts-value.warn { color: #f4a261; font-weight: 700; }
+        .trip-summary-wrap { width: 100%; max-width: 760px; margin-bottom: 20px; }
+        .trip-summary-card { background: linear-gradient(155deg, #0d2133, #0a1826); border: 1px solid rgba(86,194,245,0.25); border-radius: 20px; overflow: hidden; box-shadow: 0 14px 42px rgba(0,0,0,0.48); }
+        .trip-summary-header { background: linear-gradient(135deg, rgba(0,151,214,0.18), rgba(0,196,167,0.14)); padding: 15px 22px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(86,194,245,0.16); flex-wrap: wrap; }
+        .trip-summary-header .ts-icon { font-size: 20px; }
+        .trip-summary-header h3 { font-family: 'Playfair Display', serif; color: #fff; font-size: 19px; }
+        .ts-body-pad { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+        .ts-kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .ts-kpi-card { background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.09); border-radius: 14px; padding: 14px 16px; transition: transform 0.2s, border-color 0.2s; }
+        .ts-kpi-card:hover { transform: translateY(-2px); border-color: rgba(86,194,245,0.35); }
+        .ts-kpi-card.blue { border-left: 3px solid #56c2f5; }
+        .ts-kpi-card.teal { border-left: 3px solid #00c4a7; }
+        .ts-kpi-card.amber { border-left: 3px solid #f4a261; }
+        .ts-kpi-card.emerald { background: linear-gradient(135deg, rgba(0,196,167,0.14), rgba(0,151,214,0.14)); border: 1px solid rgba(0,196,167,0.45); border-left: 4px solid #00c4a7; }
+        .ts-label { color: #7ab8d4; font-size: 10.5px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+        .ts-value { color: #e8f4fc; font-size: 13.5px; line-height: 1.55; font-weight: 600; }
+        .ts-value.highlight { color: #00e0be; font-size: 22px; font-weight: 800; font-family: 'Playfair Display', serif; }
+        .ts-balance-banner { background: rgba(244,162,97,0.1); border: 1px solid rgba(244,162,97,0.32); border-radius: 14px; padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .ts-balance-val { color: #f4a261; font-size: 14.5px; font-weight: 800; }
+        .ts-insights-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+        .ts-insight-card { background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 14px 15px; }
         .ts-loading { display: flex; align-items: center; gap: 10px; color: #7ab8d4; font-size: 13px; padding: 24px 20px; }
 
         /* TRANSPORT SELECTION PAGE */
@@ -321,7 +356,7 @@
         body.light .ai-content{color:#2a3a4a;} body.light .ai-content li{color:#3a4a5a;}
         body.light .ts-tr-card{background:#fff;border-color:rgba(0,0,0,0.1);}
         body.light .ts-tr-name{color:#1a2a3a;} body.light .ts-tr-sub{color:#5a7a8a;}
-        body.light .trip-summary-card{background:#fff;} body.light .ts-value{color:#1a2a3a;}
+        body.light .trip-summary-card, body.light .trip-overview-card, body.light .lang-bar-wrap{background:#fff;border-color:rgba(0,0,0,0.1);} body.light .ts-value, body.light .overview-route-title, body.light .overview-stat-val, body.light .trip-summary-header h3{color:#1a2a3a;} body.light .ts-kpi-card, body.light .ts-insight-card, body.light .overview-stat-tile{background:#f5f9fc;border-color:rgba(0,0,0,0.08);} body.light .lang-pill{background:#f0f6fa;color:#1a2a3a;border-color:rgba(0,0,0,0.14);}
         body.light .modal-box{background:#fff;border-color:rgba(0,0,0,0.1);} body.light .modal-title{color:#1a2a3a;}
 
         .theme-toggle{position:fixed;top:16px;right:16px;z-index:9999;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;transition:all 0.3s;backdrop-filter:blur(10px);box-shadow:0 4px 12px rgba(0,0,0,0.3);}
@@ -798,7 +833,7 @@
             <button type="button" class="pack-cat-btn" onclick="prefillCustomNote('first')">🥇 Visit Something First</button>
             <button type="button" class="pack-cat-btn" onclick="prefillCustomNote('relaxed')">😌 Relaxed Pace</button>
         </div>
-        <textarea id="customTripNotes" rows="2" placeholder="e.g. Day 2 at 10 AM Tirumala Darshanam undi, Day 1 first Padmavathi Temple chudali, evenings free..." style="width:100%;padding:11px 14px;margin-bottom:18px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;font-size:13.5px;font-family:'Nunito',sans-serif;outline:none;resize:vertical;"></textarea>
+        <textarea id="customTripNotes" rows="2" placeholder="e.g. Tirumala Darshan at 10:00 AM on Day 2, visit Padmavathi Temple first on Day 1, keep evenings relaxed..." style="width:100%;padding:11px 14px;margin-bottom:18px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;font-size:13.5px;font-family:'Nunito',sans-serif;outline:none;resize:vertical;"></textarea>
 
         <button class="btn-primary" onclick="processTrip()">✨ Generate AI Plan</button>
         <p id="planError" class="error"></p>
@@ -873,26 +908,72 @@
 <div id="resultPage" class="page">
     <div class="result-banner">
         <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=900&q=80" alt="Travel">
-        <div class="result-banner-overlay">✈ Your AI Trip Plan is Ready!</div>
+        <div class="result-banner-overlay">
+            <div class="result-banner-title">✈️ Your AI Trip Plan is Ready!</div>
+            <div class="result-banner-sub">Smart Schedule · Real Transit · Personalized Summary</div>
+        </div>
     </div>
-    <div class="result-card">
-        <h2>Your Travel Plan</h2>
-        <div class="result-row"><span class="label">From</span><span class="value" id="resSource"></span></div>
-        <div class="result-row"><span class="label">Destination</span><span class="value" id="resDestination"></span></div>
-        <div class="result-row"><span class="label">Travel Date</span><span class="value" id="resTravelDate"></span></div>
-        <div class="result-row"><span class="label">Duration</span><span class="value"><span id="resDays"></span> Days</span></div>
-        <div class="result-row"><span class="label">Persons</span><span class="value" id="resPersons"></span></div>
-        <div class="result-row"><span class="label">Budget</span><span class="value">₹<span id="resBudget"></span></span></div>
-        <div class="result-row"><span class="label">Style</span><span class="value" id="resStyle"></span></div>
-        <div class="result-row"><span class="label">Stay</span><span class="value" id="resStay"></span></div>
+
+    <!-- COMPACT ROUTE & SPECS OVERVIEW CARD -->
+    <div class="trip-overview-card">
+        <div class="overview-route-bar">
+            <div class="overview-route-title">
+                <span id="resSource">—</span>
+                <span class="overview-route-arrow">➔</span>
+                <span id="resDestination">—</span>
+            </div>
+            <div class="overview-date-pill">📅 <span id="resTravelDate">Flexible</span></div>
+        </div>
+        <div class="overview-stats-grid">
+            <div class="overview-stat-tile">
+                <div class="overview-stat-label">⏱️ Duration</div>
+                <div class="overview-stat-val"><span id="resDays">—</span> Days</div>
+            </div>
+            <div class="overview-stat-tile">
+                <div class="overview-stat-label">👥 Travellers</div>
+                <div class="overview-stat-val" id="resPersons">—</div>
+            </div>
+            <div class="overview-stat-tile">
+                <div class="overview-stat-label">💰 Budget</div>
+                <div class="overview-stat-val">₹<span id="resBudget">0</span></div>
+            </div>
+            <div class="overview-stat-tile">
+                <div class="overview-stat-label">🎯 Style</div>
+                <div class="overview-stat-val" id="resStyle">—</div>
+            </div>
+            <div class="overview-stat-tile">
+                <div class="overview-stat-label">🏨 Stay</div>
+                <div class="overview-stat-val" id="resStay">—</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LANGUAGE & TRANSLATION TOOLBAR -->
+    <div class="lang-bar-wrap">
+        <div class="lang-bar-top">
+            <div class="lang-bar-title">🌐 Plan Language <span id="translateStatusMsg" style="font-size:11px;color:#00c4a7;font-weight:700;margin-left:6px;"></span></div>
+            <div class="lang-pills-row">
+                <button type="button" class="lang-pill active" data-lang="English" onclick="selectPlanLanguage('English', this)">English</button>
+                <button type="button" class="lang-pill" data-lang="Telugu" onclick="selectPlanLanguage('Telugu', this)">తెలుగు (Telugu)</button>
+                <button type="button" class="lang-pill" data-lang="Hindi" onclick="selectPlanLanguage('Hindi', this)">हिन्दी (Hindi)</button>
+                <button type="button" class="lang-pill" data-lang="Tamil" onclick="selectPlanLanguage('Tamil', this)">தமிழ் (Tamil)</button>
+                <button type="button" class="lang-pill" data-lang="Kannada" onclick="selectPlanLanguage('Kannada', this)">ಕನ್ನಡ (Kannada)</button>
+                <button type="button" class="lang-pill" data-lang="Malayalam" onclick="selectPlanLanguage('Malayalam', this)">മലയാളം (Malayalam)</button>
+                <button type="button" class="lang-pill" id="customLangToggleBtn" onclick="toggleCustomLangBox(this)">✏️ Custom Language</button>
+            </div>
+        </div>
+        <div class="custom-lang-box" id="customLangBox">
+            <input type="text" id="customLangInput" placeholder="Enter any language (e.g. Marathi, Bengali, Gujarati, Spanish, Japanese)..." style="flex:1;min-width:200px;padding:8px 12px;border-radius:10px;border:1px solid rgba(86,194,245,0.35);background:rgba(0,0,0,0.22);color:#fff;font-size:12.5px;font-family:'Nunito',sans-serif;outline:none;" onkeydown="if(event.key==='Enter') applyCustomLanguage()">
+            <button type="button" onclick="applyCustomLanguage()" style="padding:8px 16px;border:none;border-radius:10px;background:linear-gradient(135deg,#0097d6,#00c4a7);color:#fff;font-size:12px;font-weight:800;cursor:pointer;">🌐 Translate</button>
+        </div>
     </div>
 
     <!-- TRIP SUMMARY CARD -->
     <div class="trip-summary-wrap">
         <div class="trip-summary-card" id="tripSummaryCard">
             <div class="trip-summary-header">
-                <span class="ts-icon">🗒️</span>
-                <h3>Trip Summary</h3>
+                <span class="ts-icon">💎</span>
+                <h3>Trip Summary &amp; Budget Breakdown</h3>
                 <span class="ai-badge" style="margin:0 0 0 auto;padding:4px 10px;font-size:11px;"><span class="ai-dot"></span> AI Generated</span>
             </div>
             <div id="tripSummaryBody">
@@ -901,7 +982,7 @@
         </div>
     </div>
 
-    <div class="result-card" style="padding-top:0;background:transparent;border:none;box-shadow:none;padding:0;width:100%;max-width:700px;">
+    <div class="result-card" style="padding:0;background:transparent;border:none;box-shadow:none;width:100%;max-width:760px;">
         <div class="result-tabs" style="margin-top:0;">
             <button class="result-tab-btn active" id="tab-itinerary" onclick="switchAiTab('itinerary')">
                 <span class="tab-icon">📅</span>Day Plan
@@ -919,11 +1000,11 @@
                 <span class="tab-icon">💰</span>Budget
             </button>
         </div>
-        <div style="background:rgba(255,255,255,0.07);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.15);border-radius:20px;padding:24px;margin-top:12px;">
+        <div style="background:rgba(255,255,255,0.06);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.14);border-radius:20px;padding:22px;margin-top:12px;">
             <div id="replanPanelWrap" style="background:rgba(0,151,214,0.09);border:1px solid rgba(86,194,245,0.28);border-radius:16px;padding:16px;margin-bottom:18px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
                     <div style="font-size:13.5px;font-weight:800;color:#56c2f5;display:flex;align-items:center;gap:6px;">
-                        🔄 Customize / Replan Your Trip
+                        🔄 Customize or Replan Your Schedule
                     </div>
                     <div style="display:flex;align-items:center;gap:8px;">
                         <span id="replanStatusBadge" style="display:none;background:rgba(0,196,167,0.16);border:1px solid rgba(0,196,167,0.4);color:#00c4a7;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;">✅ Plan Updated</span>
@@ -931,20 +1012,20 @@
                     </div>
                 </div>
                 <div style="font-size:12px;color:#a8d8ea;margin-bottom:10px;">
-                    Fixed darshanam/slot unna, oka place mundu chudalanna, leda delay valla eeroju place miss ayina (avvale) — ikkada cheppandi, plan instant ga adjust avutundi:
+                    Lock fixed darshan or appointment timings, reorder places to visit first, or replan around delays and missed spots:
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
                     <button type="button" class="pack-cat-btn" id="replanChip-fixed_slot" onclick="prefillReplan('fixed_slot')">🛕 Fixed Darshan / Slot</button>
                     <button type="button" class="pack-cat-btn" id="replanChip-visit_first" onclick="prefillReplan('visit_first')">🥇 Visit Place First</button>
-                    <button type="button" class="pack-cat-btn" id="replanChip-missed_delayed" onclick="prefillReplan('missed_delayed')">⏰ Missed / Delayed (Avvale)</button>
+                    <button type="button" class="pack-cat-btn" id="replanChip-missed_delayed" onclick="prefillReplan('missed_delayed')">⏰ Missed / Delayed</button>
                     <button type="button" class="pack-cat-btn" id="replanChip-closed_swap" onclick="prefillReplan('closed_swap')">🌧️ Closed / Swap Spot</button>
                 </div>
-                <textarea id="replanInput" rows="2" placeholder="e.g. Day 2 morning 10 AM Tirumala darshanam undi, or Day 1 evening spot avvale so Day 2 ki shift cheyyi..." style="width:100%;padding:10px 13px;border-radius:10px;border:1px solid rgba(86,194,245,0.3);background:rgba(0,0,0,0.22);color:#fff;font-size:13px;font-family:'Nunito',sans-serif;outline:none;resize:vertical;margin-bottom:10px;"></textarea>
+                <textarea id="replanInput" rows="2" placeholder="e.g. Day 2 at 10:00 AM Tirumala Darshan is fixed, adjust other spots around it — or missed evening spot today due to delay, shift to tomorrow..." style="width:100%;padding:10px 13px;border-radius:10px;border:1px solid rgba(86,194,245,0.3);background:rgba(0,0,0,0.22);color:#fff;font-size:13px;font-family:'Nunito',sans-serif;outline:none;resize:vertical;margin-bottom:10px;"></textarea>
                 <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
                     <button type="button" id="replanBtn" onclick="replanItinerary()" style="padding:10px 18px;border:none;border-radius:10px;background:linear-gradient(135deg,#0097d6,#00c4a7);color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:'Nunito',sans-serif;">
                         ✨ Replan &amp; Update Schedule
                     </button>
-                    <span id="replanHelperMsg" style="font-size:11.5px;color:#7ab8d4;">Understands English &amp; Telugu-English (Tanglish)</span>
+                    <span id="replanHelperMsg" style="font-size:11.5px;color:#7ab8d4;">Describe any timing change, priority order, or delay to regenerate your plan</span>
                 </div>
             </div>
             <div class="result-section open" id="section-itinerary"><div class="tab-loading"><div class="mini-loader"></div> Generating itinerary...</div></div>
@@ -2729,6 +2810,12 @@ function proceedAnyway() {
 var _rawItineraryText = '';
 var _itineraryHistory = [];
 var _currentReplanMode = 'custom';
+var _currentPlanLanguage = 'English';
+var _currentSummaryData = null;
+var _englishSummaryCache = null;
+var _rawTabText = {};
+var _englishTabCache = {};
+var _activeAiTab = 'itinerary';
 
 function prefillCustomNote(mode) {
     var inp = document.getElementById('customTripNotes');
@@ -2754,8 +2841,8 @@ function prefillReplan(mode) {
     var templates = {
         fixed_slot: 'Day 2 at 10:00 AM I have Tirumala Darshan / fixed appointment. Please keep 3-4 hours buffer for this and reschedule surrounding places cleanly.',
         visit_first: 'I want to visit ___ first on Day 1 before the other spots. Please reorder the day smoothly.',
-        missed_delayed: 'Today I got delayed and could not complete ___ (avvale). Please replan the remaining schedule so I can cover important spots tomorrow.',
-        closed_swap: '___ is closed / not possible right now. Please suggest a nearby open alternative and update the schedule.'
+        missed_delayed: 'Today I got delayed and could not visit ___. Please replan the remaining schedule so I can still cover key sights.',
+        closed_swap: '___ is closed / unavailable right now. Please suggest a nearby open alternative and update the schedule.'
     };
     inp.value = templates[mode] || '';
     inp.focus();
@@ -2770,10 +2857,138 @@ function undoReplan() {
     if (_itineraryHistory.length === 0) return;
     var prev = _itineraryHistory.pop();
     _rawItineraryText = prev;
+    _rawTabText['itinerary'] = prev;
     var sec = document.getElementById('section-itinerary');
     if (sec) sec.innerHTML = '<div class="ai-content">' + formatAiText(prev) + '</div>';
     updateReplanUIControls();
     showToast('Restored previous itinerary');
+}
+
+function resetLanguageBarUI() {
+    _currentPlanLanguage = 'English';
+    document.querySelectorAll('.lang-pill').forEach(function(b) {
+        b.classList.toggle('active', b.dataset.lang === 'English');
+    });
+    var box = document.getElementById('customLangBox');
+    if (box) box.classList.remove('show');
+    var msg = document.getElementById('translateStatusMsg');
+    if (msg) msg.innerText = '';
+}
+
+function toggleCustomLangBox(btnEl) {
+    var box = document.getElementById('customLangBox');
+    if (!box) return;
+    box.classList.toggle('show');
+    if (box.classList.contains('show')) {
+        var inp = document.getElementById('customLangInput');
+        if (inp) inp.focus();
+    }
+}
+
+async function applyCustomLanguage() {
+    var inp = document.getElementById('customLangInput');
+    var lang = inp ? inp.value.trim() : '';
+    if (!lang) {
+        showToast('Please enter a language name (e.g. Marathi, Spanish)');
+        if (inp) inp.focus();
+        return;
+    }
+    var customBtn = document.getElementById('customLangToggleBtn');
+    await selectPlanLanguage(lang, customBtn);
+}
+
+async function selectPlanLanguage(lang, clickedBtn) {
+    if (!lang) return;
+    document.querySelectorAll('.lang-pill').forEach(function(b) { b.classList.remove('active'); });
+    if (clickedBtn) clickedBtn.classList.add('active');
+    if (clickedBtn && clickedBtn.id !== 'customLangToggleBtn') {
+        var box = document.getElementById('customLangBox');
+        if (box) box.classList.remove('show');
+    }
+
+    var statusEl = document.getElementById('translateStatusMsg');
+    if (lang === 'English') {
+        _currentPlanLanguage = 'English';
+        if (_englishSummaryCache) {
+            _currentSummaryData = _englishSummaryCache;
+            renderTripSummary(_englishSummaryCache);
+        }
+        ['itinerary','hotels','transport','food','budget'].forEach(function(tab) {
+            if (_englishTabCache[tab]) {
+                var sec = document.getElementById('section-' + tab);
+                if (sec) {
+                    sec.innerHTML = '<div class="ai-content">' + formatAiText(_englishTabCache[tab]) + '</div>';
+                    sec.dataset.aiLoaded = 'true';
+                    _rawTabText[tab] = _englishTabCache[tab];
+                }
+            }
+        });
+        if (_englishTabCache['itinerary']) _rawItineraryText = _englishTabCache['itinerary'];
+        if (statusEl) statusEl.innerText = '';
+        showToast('Switched to English');
+        return;
+    }
+
+    _currentPlanLanguage = lang;
+    if (statusEl) statusEl.innerText = 'Translating to ' + lang + '...';
+
+    var activeTab = _activeAiTab || 'itinerary';
+    var sourceSummary = _englishSummaryCache || _currentSummaryData;
+    var sourceTabText = _englishTabCache[activeTab] || _rawTabText[activeTab] || '';
+
+    try {
+        let translatedSummary = sourceSummary;
+        let translatedTabText = sourceTabText;
+
+        if (isBackendConnected) {
+            const resp = await fetch(`${API_BASE}/ai/translate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    targetLanguage: lang,
+                    summaryData: sourceSummary,
+                    tabText: sourceTabText
+                })
+            });
+            const data = await resp.json();
+            if (!data.success) throw new Error(data.message || 'Translation failed');
+            if (data.summaryData) translatedSummary = data.summaryData;
+            if (data.tabText !== undefined) translatedTabText = data.tabText;
+        } else {
+            const prompt = `Translate the JSON values below into ${lang}. Return ONLY valid JSON with exact keys "summaryData" (preserving its 8 English keys) and "tabText". Input:
+${JSON.stringify({ summaryData: sourceSummary, tabText: sourceTabText.slice(0, 5000) })}`;
+            const raw = await callDirectGroq(prompt, true);
+            const parsed = JSON.parse(raw.replace(/\`\`\`json|\`\`\`/g, '').trim());
+            if (parsed.summaryData) translatedSummary = parsed.summaryData;
+            if (parsed.tabText !== undefined) translatedTabText = parsed.tabText;
+        }
+
+        if (translatedSummary) {
+            _currentSummaryData = translatedSummary;
+            renderTripSummary(translatedSummary);
+        }
+        if (translatedTabText) {
+            var activeSec = document.getElementById('section-' + activeTab);
+            if (activeSec) {
+                activeSec.innerHTML = '<div class="ai-content">' + formatAiText(translatedTabText) + '</div>';
+                activeSec.dataset.aiLoaded = 'true';
+            }
+            _rawTabText[activeTab] = translatedTabText;
+            if (activeTab === 'itinerary') _rawItineraryText = translatedTabText;
+        }
+        // Mark other unloaded/cached tabs so clicking them fetches directly in target language
+        ['itinerary','hotels','transport','food','budget'].forEach(function(tab) {
+            if (tab !== activeTab) {
+                var sec = document.getElementById('section-' + tab);
+                if (sec) sec.dataset.aiLoaded = 'false';
+            }
+        });
+        if (statusEl) statusEl.innerText = 'Showing in ' + lang;
+        showToast('Translated to ' + lang);
+    } catch (e) {
+        if (statusEl) statusEl.innerText = '';
+        showToast('⚠️ Translation error: ' + e.message);
+    }
 }
 
 async function replanItinerary() {
@@ -2815,7 +3030,8 @@ async function replanItinerary() {
                     transport: aiTripData.transport,
                     currentItinerary: prevText,
                     userUpdate,
-                    replanMode: _currentReplanMode
+                    replanMode: _currentReplanMode,
+                    language: _currentPlanLanguage
                 })
             });
             const data = await resp.json();
@@ -2825,7 +3041,7 @@ async function replanItinerary() {
                 throw new Error(data.message || 'Could not replan itinerary');
             }
         } else {
-            const prompt = `Replan this ${aiTripData.days}-day trip from ${aiTripData.source} to ${aiTripData.dest} (start date: ${aiTripData.travelDate || 'flexible'}).
+            const prompt = `Replan this ${aiTripData.days}-day trip from ${aiTripData.source} to ${aiTripData.dest} (start date: ${aiTripData.travelDate || 'flexible'}). Write in ${_currentPlanLanguage}.
 Current Plan:
 ${prevText.slice(0, 2500)}
 User Request: "${userUpdate}"
@@ -2837,6 +3053,8 @@ Start with 2-3 bullet points of What Changed, then give full updated Day 1..Day 
             _itineraryHistory.push(prevText);
         }
         _rawItineraryText = newText;
+        _rawTabText['itinerary'] = newText;
+        if (_currentPlanLanguage === 'English') _englishTabCache['itinerary'] = newText;
         sec.innerHTML = '<div class="ai-content">' + formatAiText(newText) + '</div>';
         sec.dataset.aiLoaded = 'true';
         if (badge) badge.style.display = 'inline-block';
@@ -2869,6 +3087,13 @@ async function generateFullPlan(remainingBudget) {
     _rawItineraryText = '';
     _itineraryHistory = [];
     _currentReplanMode = 'custom';
+    _currentSummaryData = null;
+    _englishSummaryCache = null;
+    _rawTabText = {};
+    _englishTabCache = {};
+    _activeAiTab = 'itinerary';
+    resetLanguageBarUI();
+
     var badge = document.getElementById('replanStatusBadge');
     if (badge) badge.style.display = 'none';
     var replanInp = document.getElementById('replanInput');
@@ -2889,7 +3114,7 @@ async function generateFullPlan(remainingBudget) {
     document.getElementById("resPersons").innerText     = t.persons + (t.persons > 1 ? " persons" : " person");
     document.getElementById("resBudget").innerText      = t.budget.toLocaleString();
     document.getElementById("resStyle").innerText       = styleLabels[t.style] || t.style;
-    document.getElementById("resStay").innerText        = t.stay === 'relative' ? "🏠 Relative's House (Free Stay)" : "🏨 Hotel";
+    document.getElementById("resStay").innerText        = t.stay === 'relative' ? "🏠 Relative's House (Free)" : "🏨 Hotel";
     document.getElementById("resStay").style.color      = t.stay === 'relative' ? "#00c4a7" : "#fff";
 
     ['itinerary','hotels','transport','food','budget'].forEach(function(tab) {
@@ -2923,6 +3148,7 @@ async function generateFullPlan(remainingBudget) {
 }
 
 function switchAiTab(tab) {
+    _activeAiTab = tab;
     ['itinerary','hotels','transport','food','budget'].forEach(function(t) {
         document.getElementById('tab-' + t).classList.toggle('active', t === tab);
         document.getElementById('section-' + t).classList.toggle('open', t === tab);
@@ -2954,7 +3180,8 @@ async function loadAiTab(tab) {
                     budget: aiTripData.budget,
                     style: aiTripData.style,
                     stay: aiTripData.stay,
-                    customNotes: aiTripData.customNotes || ''
+                    customNotes: aiTripData.customNotes || '',
+                    language: _currentPlanLanguage
                 })
             });
             const data = await resp.json();
@@ -2962,9 +3189,13 @@ async function loadAiTab(tab) {
             else throw new Error(data.message);
         } else {
             const notesPart = aiTripData.customNotes ? ` Custom requirements: ${aiTripData.customNotes}.` : '';
-            text = await callDirectGroq(`Generate ${tab} plan for travel from ${aiTripData.source} to ${aiTripData.dest} starting ${aiTripData.travelDate || 'soon'} for ${aiTripData.days} days with budget ₹${aiTripData.budget}.${notesPart}`, false);
+            text = await callDirectGroq(`Generate ${tab} plan in ${_currentPlanLanguage} for travel from ${aiTripData.source} to ${aiTripData.dest} starting ${aiTripData.travelDate || 'soon'} for ${aiTripData.days} days with budget ₹${aiTripData.budget}.${notesPart}`, false);
         }
 
+        _rawTabText[tab] = text;
+        if (_currentPlanLanguage === 'English') {
+            _englishTabCache[tab] = text;
+        }
         if (tab === 'itinerary') {
             _rawItineraryText = text;
         }
@@ -2983,15 +3214,19 @@ async function loadTripSummary() {
             const resp = await fetch(`${API_BASE}/ai/summary`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(t)
+                body: JSON.stringify({ ...t, language: _currentPlanLanguage })
             });
             const data = await resp.json();
             if (data.success) s = data.data;
             else throw new Error(data.message);
         } else {
-            const prompt = `Return JSON summary for trip ${t.source} to ${t.dest}, budget ₹${t.budget}. Keys: travel_cost, hotel_cost, food_activities, grand_total, balance_left, must_carry, best_time, money_tip.`;
+            const prompt = `Return JSON summary in ${_currentPlanLanguage} for trip ${t.source} to ${t.dest}, budget ₹${t.budget}. Keys: travel_cost, hotel_cost, food_activities, grand_total, balance_left, must_carry, best_time, money_tip.`;
             const raw = await callDirectGroq(prompt, true);
             s = JSON.parse(raw.replace(/```json|```/g, '').trim());
+        }
+        _currentSummaryData = s;
+        if (_currentPlanLanguage === 'English') {
+            _englishSummaryCache = s;
         }
         renderTripSummary(s);
     } catch(e) {
@@ -3002,15 +3237,22 @@ async function loadTripSummary() {
 
 function renderTripSummary(s) {
     document.getElementById('tripSummaryBody').innerHTML =
-        '<div class="ts-grid">'
-        + '<div class="ts-cell"><div class="ts-label">Travel Cost</div><div class="ts-value">' + esc(s.travel_cost || 'N/A') + '</div></div>'
-        + '<div class="ts-cell"><div class="ts-label">Hotel Cost</div><div class="ts-value">' + esc(s.hotel_cost || 'N/A') + '</div></div>'
-        + '<div class="ts-cell"><div class="ts-label">Food &amp; Activities</div><div class="ts-value">' + esc(s.food_activities || 'N/A') + '</div></div>'
-        + '<div class="ts-cell"><div class="ts-label">Grand Total</div><div class="ts-value highlight">' + esc(s.grand_total || 'N/A') + '</div></div>'
-        + '<div class="ts-cell"><div class="ts-label">Balance Left</div><div class="ts-value warn">' + esc(s.balance_left || 'N/A') + '</div></div>'
-        + '<div class="ts-cell"><div class="ts-label">Must Carry</div><div class="ts-value">' + esc(s.must_carry || 'N/A') + '</div></div>'
-        + '<div class="ts-cell full-width"><div class="ts-label">Best Time</div><div class="ts-value">' + esc(s.best_time || 'N/A') + '</div></div>'
-        + '<div class="ts-cell full-width" style="border-bottom:none;"><div class="ts-label">Money Tip</div><div class="ts-value">' + esc(s.money_tip || 'N/A') + '</div></div>'
+        '<div class="ts-body-pad">'
+        + '<div class="ts-kpi-grid">'
+        +   '<div class="ts-kpi-card blue"><div class="ts-label">🚆 Travel Cost</div><div class="ts-value">' + esc(s.travel_cost || 'N/A') + '</div></div>'
+        +   '<div class="ts-kpi-card teal"><div class="ts-label">🏨 Stay Cost</div><div class="ts-value">' + esc(s.hotel_cost || 'N/A') + '</div></div>'
+        +   '<div class="ts-kpi-card amber"><div class="ts-label">🍽️ Food &amp; Activities</div><div class="ts-value">' + esc(s.food_activities || 'N/A') + '</div></div>'
+        +   '<div class="ts-kpi-card emerald"><div class="ts-label">💎 Grand Total</div><div class="ts-value highlight">' + esc(s.grand_total || 'N/A') + '</div></div>'
+        + '</div>'
+        + '<div class="ts-balance-banner">'
+        +   '<div class="ts-label" style="margin:0;color:#f4a261;">🛡️ Balance Left &amp; Buffer</div>'
+        +   '<div class="ts-balance-val">' + esc(s.balance_left || 'N/A') + '</div>'
+        + '</div>'
+        + '<div class="ts-insights-grid">'
+        +   '<div class="ts-insight-card"><div class="ts-label">🎒 Must Carry</div><div class="ts-value">' + esc(s.must_carry || 'N/A') + '</div></div>'
+        +   '<div class="ts-insight-card"><div class="ts-label">🌤️ Best Time</div><div class="ts-value">' + esc(s.best_time || 'N/A') + '</div></div>'
+        +   '<div class="ts-insight-card"><div class="ts-label">💡 Money Tip</div><div class="ts-value">' + esc(s.money_tip || 'N/A') + '</div></div>'
+        + '</div>'
         + '</div>';
 }
 
