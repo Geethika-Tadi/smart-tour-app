@@ -1308,7 +1308,7 @@ async function callDirectGroq(promptText, jsonMode) {
                 model: GROQ_MODELS[i],
                 messages: [{ role: 'user', content: promptText }],
                 temperature: jsonMode ? 0.1 : 0.7,
-                max_tokens: 2000
+                max_tokens: 4096
             };
             if (jsonMode) body.response_format = { type: 'json_object' };
 
@@ -3189,7 +3189,7 @@ async function loadAiTab(tab) {
             else throw new Error(data.message);
         } else {
             const notesPart = aiTripData.customNotes ? ` Custom requirements: ${aiTripData.customNotes}.` : '';
-            text = await callDirectGroq(`Generate ${tab} plan in ${_currentPlanLanguage} for travel from ${aiTripData.source} to ${aiTripData.dest} starting ${aiTripData.travelDate || 'soon'} for ${aiTripData.days} days with budget ₹${aiTripData.budget}.${notesPart}`, false);
+            text = await callDirectGroq(`Generate ${tab} plan in ${_currentPlanLanguage} for travel from ${aiTripData.source} to ${aiTripData.dest} starting ${aiTripData.travelDate || 'soon'} for ALL ${aiTripData.days} days (include Day 1 through Day ${aiTripData.days}, do not stop early) with budget ₹${aiTripData.budget}.${notesPart}`, false);
         }
 
         _rawTabText[tab] = text;
@@ -3257,16 +3257,21 @@ function renderTripSummary(s) {
 }
 
 function formatAiText(text) {
-    var lines = text.split('\n'), html = '', inList = false;
+    var lines = text.split('\n'), html = '', inList = false, inDayBlock = false;
     lines.forEach(function(line) {
         line = line.trim();
         if (!line) { if (inList) { html += '</ul>'; inList = false; } return; }
-        if (/^day\s*\d+/i.test(line) || /^📅|^🗓/.test(line)) {
+        var cleanHeader = line.replace(/^#+\s*/, '').replace(/^\*\*|\*\*$/g, '').trim();
+        if (/^(?:📅|🗓️?)?\s*day\s*\d+/i.test(cleanHeader)) {
             if (inList) { html += '</ul>'; inList = false; }
-            html += '<div class="day-block"><h4>' + esc(line) + '</h4>'; return;
+            if (inDayBlock) { html += '</div>'; }
+            html += '<div class="day-block"><h4>' + esc(cleanHeader) + '</h4>';
+            inDayBlock = true;
+            return;
         }
         if (/^#{1,3}\s/.test(line)) {
             if (inList) { html += '</ul>'; inList = false; }
+            if (inDayBlock && !/^(morning|afternoon|evening|night)/i.test(cleanHeader)) { html += '</div>'; inDayBlock = false; }
             html += '<h' + (line.match(/^#+/)[0].length === 1 ? '3' : '4') + '>' + esc(line.replace(/^#+\s*/,'')) + '</h' + (line.match(/^#+/)[0].length === 1 ? '3' : '4') + '>'; return;
         }
         if (/^\*\*.*\*\*$/.test(line)) {
@@ -3287,12 +3292,14 @@ function formatAiText(text) {
         }
         if (/^---+$/.test(line)) {
             if (inList) { html += '</ul>'; inList = false; }
+            if (inDayBlock) { html += '</div>'; inDayBlock = false; }
             html += '<hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);margin:16px 0;">'; return;
         }
         if (inList) { html += '</ul>'; inList = false; }
         html += '<p style="margin:6px 0;color:#c8e4f0;">' + inl(line) + '</p>';
     });
     if (inList) html += '</ul>';
+    if (inDayBlock) html += '</div>';
     return html;
 }
 function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }

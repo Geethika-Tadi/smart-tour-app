@@ -61,6 +61,31 @@ const GROQ_MODELS = [
   'allam-2-7b',
 ];
 
+function buildExactDayScheduleList(days, dateInfo) {
+  const numDays = Math.max(1, Math.min(30, parseInt(days, 10) || 1));
+  const headers = [];
+  let baseUtc = null;
+  if (dateInfo && dateInfo.date) {
+    const [y, m, d] = dateInfo.date.split('-').map(Number);
+    baseUtc = Date.UTC(y, m - 1, d);
+  }
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  for (let i = 0; i < numDays; i++) {
+    if (baseUtc !== null) {
+      const dt = new Date(baseUtc + i * 86400000);
+      const dd = String(dt.getUTCDate()).padStart(2, '0');
+      const mm = months[dt.getUTCMonth()];
+      const yyyy = dt.getUTCFullYear();
+      const dow = dayNames[dt.getUTCDay()];
+      headers.push(`Day ${i + 1} (${dd} ${mm} ${yyyy}, ${dow})`);
+    } else {
+      headers.push(`Day ${i + 1}`);
+    }
+  }
+  return { numDays, headers };
+}
+
 // Helper to call Groq API with model fallback and think-tag removal
 async function callGroq(promptText, jsonMode = false) {
   const apiKey = process.env.GROQ_API_KEY;
@@ -76,7 +101,7 @@ async function callGroq(promptText, jsonMode = false) {
         model,
         messages: [{ role: 'user', content: promptText }],
         temperature: jsonMode ? 0.1 : 0.7,
-        max_tokens: 2048,
+        max_tokens: 4096,
       };
       if (jsonMode) {
         body.response_format = { type: 'json_object' };
@@ -246,11 +271,10 @@ router.post('/tab', async (req, res, next) => {
         ? "The traveller stays at a relative's house — accommodation cost is ₹0. Focus budget on food, transport and activities."
         : 'The traveller wants hotel/guesthouse accommodation.';
 
-    const ctx = `From: ${source} | To: ${dest} | Days: ${days}${dateStr} | Persons: ${persons} | Budget: ₹${Number(budget).toLocaleString()} (₹${Math.round(budget / (persons || 1)).toLocaleString()}/person) | Style: ${style} | ${stayNote}`;
+    const { numDays, headers: dayHeaders } = buildExactDayScheduleList(days, dateInfo);
+    const ctx = `From: ${source} | To: ${dest} | Exact Duration: ${numDays} Days (${Math.max(1, numDays - 1)} hotel nights if hotel stay)${dateStr} | Persons: ${persons} | Budget: ₹${Number(budget).toLocaleString()} (₹${Math.round(budget / (persons || 1)).toLocaleString()}/person) | Style: ${style} | ${stayNote}`;
 
-    const itineraryDateInstruction = dateInfo
-      ? `The trip starts on ${dateInfo.formatted} (${dateInfo.dayFull}). Label each day header with its exact date and weekday (e.g., "Day 1 (${dateInfo.formatted}, ${dateInfo.dayFull})"). Account for seasonal weather and weekday/weekend timings.`
-      : `Use Day 1, Day 2 etc. as headers.`;
+    const itineraryDateInstruction = `STRICT DAY COUNT REQUIREMENT: You MUST create EVERY SINGLE DAY from Day 1 through Day ${numDays} as ${numDays} separate sections using these exact headers:\n- ${dayHeaders.join('\n- ')}\nNEVER skip Day ${numDays}, NEVER stop at Day ${Math.max(1, numDays - 1)}, and NEVER merge two days together.`;
 
     const cleanCustomNotes = typeof customNotes === 'string' ? customNotes.trim().slice(0, 800) : '';
     const customNotesInstruction = cleanCustomNotes
@@ -258,7 +282,7 @@ router.post('/tab', async (req, res, next) => {
       : '';
 
     const prompts = {
-      itinerary: `You are an expert Indian travel planner. Create a detailed ${days}-day itinerary for a trip from ${source} to ${dest}.\n${ctx}\nGive a day-by-day plan with morning, afternoon and evening activities. Include specific place names, timings, and quick tips. ${itineraryDateInstruction}${customNotesInstruction}\nUse emojis for readability. End with 2-3 golden travel tips.${langInstruction}`,
+      itinerary: `You are an expert Indian travel planner. Create a complete ${numDays}-day itinerary for a trip from ${source} to ${dest}.\n${ctx}\nGive a day-by-day plan with Morning, Afternoon, and Evening activities for all ${numDays} days. Include specific place names, timings, and quick tips.\n${itineraryDateInstruction}${customNotesInstruction}\nUse emojis for readability. End with 2-3 golden travel tips.${langInstruction}`,
 
       hotels:
         stay === 'relative'
@@ -273,7 +297,21 @@ router.post('/tab', async (req, res, next) => {
     };
 
     const targetPrompt = prompts[tab] || prompts.itinerary;
-    const text = await callGroq(targetPrompt, false);
+    let text = await callGroq(targetPrompt, false);
+
+    // Guard against models stopping a day short (e.g. returning 4 days when 5 days were requested)
+    if (tab === 'itinerary' && targetLang.toLowerCase() === 'english' && numDays >= 2 && numDays <= 14) {
+      const hasFinalDay = new RegExp(`\\bday\\s*${numDays}\\b`, 'i').test(text);
+      if (!hasFinalDay) {
+        const completionPrompt = `${targetPrompt}\n\nIMPORTANT CORRECTION: Do NOT stop at Day ${numDays - 1}. You MUST include Day ${numDays} as a full day section (${dayHeaders.join(', ')}).`;
+        try {
+          const retryText = await callGroq(completionPrompt, false);
+          if (new RegExp(`\\bday\\s*${numDays}\\b`, 'i').test(retryText) || retryText.length > text.length) {
+            text = retryText;
+          }
+        } catch (_) {}
+      }
+    }
 
     res.status(200).json({ success: true, tab, text });
   } catch (error) {
@@ -312,6 +350,7 @@ router.post('/replan', async (req, res, next) => {
 
     const targetLang = typeof language === 'string' && language.trim() ? language.trim().slice(0, 60) : 'English';
     const dateInfo = parseTravelDateInfo(travelDate || date || null);
+    const { numDays, headers: dayHeaders } = buildExactDayScheduleList(days || 3, dateInfo);
     const dateStr = dateInfo ? `${dateInfo.formatted} (${dateInfo.dayFull})` : 'Flexible start date';
     const stayNote = stay === 'relative' ? "Staying at relative's house (₹0)" : 'Hotel/guesthouse stay';
     const trimmedPlan = typeof currentItinerary === 'string' ? currentItinerary.trim().slice(0, 3500) : '';
@@ -326,13 +365,13 @@ router.post('/replan', async (req, res, next) => {
     const prompt =
       `You are an adaptive Indian travel planner helping a traveller customize or recover their live trip in real time.\n` +
       `TRIP DETAILS:\n` +
-      `Route: ${source || 'Origin'} → ${dest} | Days: ${days || 3} | Start Date: ${dateStr} | Persons: ${persons || 1} | Remaining Budget: ₹${Number(budget || 0).toLocaleString()} | Style: ${style || 'comfort'} | ${stayNote} | Transport: ${transport || 'Planned transit'}\n\n` +
+      `Route: ${source || 'Origin'} → ${dest} | Exact Duration: ${numDays} Days | Start Date: ${dateStr} | Persons: ${persons || 1} | Remaining Budget: ₹${Number(budget || 0).toLocaleString()} | Style: ${style || 'comfort'} | ${stayNote} | Transport: ${transport || 'Planned transit'}\n\n` +
       (trimmedPlan ? `CURRENT ITINERARY:\n${trimmedPlan}\n\n` : '') +
       `USER'S REQUEST / LIVE UPDATE:\n"${cleanUpdate}"\n` +
       (modeGuidance[replanMode] ? `STRATEGY: ${modeGuidance[replanMode]}\n\n` : '\n') +
       `RULES:\n` +
       `1. Start with a concise "🔄 What Changed" section (2-3 bullet points) confirming the locked time, reordered place, or rescheduled missed spot.\n` +
-      `2. Then output the COMPLETE updated ${days || 3}-day plan (Day 1, Day 2, etc.${dateInfo ? ` starting ${dateInfo.formatted}, ${dateInfo.dayFull}` : ''}) with Morning, Afternoon, and Evening timings.\n` +
+      `2. STRICT DAY COUNT: Output the COMPLETE updated ${numDays}-day plan including ALL ${numDays} days sequentially:\n   - ${dayHeaders.join('\n   - ')}\n   Each day must have Morning, Afternoon, and Evening timings. NEVER skip or merge Day ${numDays}.\n` +
       `3. Keep transitions realistic (account for queue hours, temple closing breaks, traffic, and meal times).\n` +
       `4. Write the entire output clearly in ${targetLang} with helpful emojis for readability.`;
 
@@ -351,19 +390,22 @@ router.post('/summary', async (req, res, next) => {
     const dateInfo = parseTravelDateInfo(travelDate || date || null);
     const dateStr = dateInfo ? ` | Start Date: ${dateInfo.formatted} (${dateInfo.dayFull})` : '';
     const targetLang = typeof language === 'string' && language.trim() ? language.trim().slice(0, 60) : 'English';
+    const numDays = Math.max(1, parseInt(days, 10) || 1);
+    const numNights = Math.max(1, numDays - 1);
     const stayNote =
       stay === 'relative'
         ? "staying at relative's house (hotel cost = ₹0)"
         : 'staying in a hotel';
 
     const prompt =
-      `You are a travel finance expert. Generate a Trip Summary for this trip:\n` +
-      `From: ${source} → ${dest} | Days: ${days}${dateStr} | Persons: ${persons} | Total Budget: ₹${Number(budget).toLocaleString()} | Style: ${style} | ${stayNote}\n\n` +
+      `You are a travel finance expert. Generate a Trip Summary for this exact ${numDays}-day trip:\n` +
+      `From: ${source} → ${dest} | Exact Trip Length: ${numDays} full days (${numNights} nights)${dateStr} | Persons: ${persons} | Total Budget: ₹${Number(budget).toLocaleString()} | Style: ${style} | ${stayNote}\n\n` +
+      `IMPORTANT: Clearly reflect ALL ${numDays} days in food_activities (do NOT calculate for ${numNights} days when the trip is ${numDays} days!). Hotel nights = ${numNights} nights if staying in a hotel.\n` +
       `Return ONLY a valid JSON object (no markdown, no backticks) with exactly these 8 keys:\n` +
       `{\n` +
-      `  "travel_cost": "e.g. Rs.XXXX (Bus/Train/Flight for N persons)",\n` +
-      `  "hotel_cost": "e.g. Rs.XXXX (N nights at budget hotel near ...)" or "Rs.0 (Staying at relative's house)",\n` +
-      `  "food_activities": "e.g. Rs.XXXX (All meals + entry tickets for N persons for N days)",\n` +
+      `  "travel_cost": "e.g. Rs.XXXX (Bus/Train/Flight for ${persons} persons)",\n` +
+      `  "hotel_cost": "e.g. Rs.XXXX (${numNights} nights at hotel for ${numDays}-day trip)" or "Rs.0 (Staying at relative's house)",\n` +
+      `  "food_activities": "e.g. Rs.XXXX (All meals + entry tickets for ${persons} persons across all ${numDays} days)",\n` +
       `  "grand_total": "Rs.XXXX",\n` +
       `  "balance_left": "Rs.XXXX (Reserve for emergencies or extra shopping)" — subtract grand_total from budget,\n` +
       `  "must_carry": "Comma-separated practical items to carry",\n` +
