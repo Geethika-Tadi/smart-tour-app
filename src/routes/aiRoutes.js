@@ -86,6 +86,54 @@ function buildExactDayScheduleList(days, dateInfo) {
   return { numDays, headers };
 }
 
+function getMissingDays(text, numDays) {
+  const missing = [];
+  for (let d = 1; d <= numDays; d++) {
+    const dayRegex = new RegExp(`(?:^|[\\n\\r*#📅🗓️\\s\\[\\(])day\\s*${d}\\b`, 'i');
+    if (!dayRegex.test(text || '')) {
+      missing.push(d);
+    }
+  }
+  return missing;
+}
+
+async function ensureAllDaysPresent(text, basePrompt, numDays, dayHeaders, targetLang = 'English') {
+  if (!numDays || numDays < 2 || numDays > 14) return text;
+  let missing = getMissingDays(text, numDays);
+  if (missing.length === 0) return text;
+
+  // Retry once requesting complete Day 1..Day N output if multiple days or early days were skipped
+  if (missing.length > 1 || missing[0] < numDays) {
+    const retryPrompt = `${basePrompt}\n\nIMPORTANT CORRECTION: Previous draft missed Day(s): ${missing.join(', ')}. Output the COMPLETE ${numDays}-day plan including ALL ${numDays} headers:\n- ${dayHeaders.join('\n- ')}\nAlways include the exact English marker "Day 1", "Day 2", ... "Day ${numDays}" at the start of each day header.`;
+    try {
+      const retryText = await callGroq(retryPrompt, false);
+      const retryMissing = getMissingDays(retryText, numDays);
+      if (retryMissing.length < missing.length) {
+        text = retryText;
+        missing = retryMissing;
+      }
+    } catch (_) {}
+  }
+
+  // If trailing day(s) are still missing, append only the missing days cleanly
+  if (missing.length > 0) {
+    const missingHeaders = missing.map(d => dayHeaders[d - 1] || `Day ${d}`);
+    const appendPrompt =
+      `You previously wrote part of a ${numDays}-day itinerary. Now write ONLY the missing day section(s) listed below to finish the trip seamlessly:\n` +
+      `- ${missingHeaders.join('\n- ')}\n\n` +
+      `Context (do not repeat Day 1..Day ${missing[0] - 1}):\n${String(text).slice(-1400)}\n\n` +
+      `Rules: Start each missing day clearly with its "Day X" header, include Morning, Afternoon, and Evening plans with realistic timings and ₹ estimates, and write in ${targetLang} (keeping the "Day X" prefix clearly visible).`;
+    try {
+      const appendText = await callGroq(appendPrompt, false);
+      if (appendText && appendText.trim()) {
+        text = `${text.trim()}\n\n${appendText.trim()}`;
+      }
+    } catch (_) {}
+  }
+
+  return text;
+}
+
 // Helper to call Groq API with model fallback and think-tag removal
 async function callGroq(promptText, jsonMode = false) {
   const apiKey = process.env.GROQ_API_KEY;
@@ -263,7 +311,7 @@ router.post('/tab', async (req, res, next) => {
     const dateStr = dateInfo ? ` | Start Date: ${dateInfo.formatted} (${dateInfo.dayFull})` : '';
     const targetLang = typeof language === 'string' && language.trim() ? language.trim().slice(0, 60) : 'English';
     const langInstruction = targetLang.toLowerCase() !== 'english'
-      ? `\n\nLANGUAGE REQUIREMENT: Write your entire response naturally in ${targetLang} (keep ₹ amounts, place names, and Day 1 / Day 2 markers clear and readable).`
+      ? `\n\nLANGUAGE REQUIREMENT: Write your entire response naturally in ${targetLang} (keep ₹ amounts, place names, and always keep the exact "Day 1", "Day 2", ... "Day N" prefix at the start of each day header so every day stays numbered cleanly).`
       : `\n\nLANGUAGE REQUIREMENT: Write strictly in clear, natural English.`;
 
     const stayNote =
@@ -278,7 +326,7 @@ router.post('/tab', async (req, res, next) => {
 
     const cleanCustomNotes = typeof customNotes === 'string' ? customNotes.trim().slice(0, 800) : '';
     const customNotesInstruction = cleanCustomNotes
-      ? `\n\nUSER'S CUSTOM SCHEDULE, FIXED SLOTS & PRIORITY PREFERENCES (Note: may be phrased in English or transliterated regional phrasing — MUST obey strictly):\n"${cleanCustomNotes}"\nLock any exact date/time slots mentioned (such as Tirumala Darshan, temple slots, boat timings, check-in) with realistic queue/travel buffers before & after, and put any "first visit" places at the requested priority order.`
+      ? `\n\nUSER'S CUSTOM SCHEDULE, FIXED SLOTS & PRIORITY PREFERENCES (Note: may be phrased in English or transliterated regional phrasing — MUST obey strictly):\n"${cleanCustomNotes}"\nLock any exact date/time slots mentioned (such as Tirumala Darshan, temple slots, boat timings, check-in) with realistic queue/travel buffers before & after, and put any "first visit" places at the requested priority order.\nHIGHLIGHT REQUIREMENT: Prefix EVERY activity/line customized from the user's preferences above with "★ CUSTOMIZED:" (e.g., "- ★ CUSTOMIZED: 10:00 AM — Tirumala Darshan (Locked)") so it visually stands out.`
       : '';
 
     const prompts = {
@@ -299,18 +347,9 @@ router.post('/tab', async (req, res, next) => {
     const targetPrompt = prompts[tab] || prompts.itinerary;
     let text = await callGroq(targetPrompt, false);
 
-    // Guard against models stopping a day short (e.g. returning 4 days when 5 days were requested)
-    if (tab === 'itinerary' && targetLang.toLowerCase() === 'english' && numDays >= 2 && numDays <= 14) {
-      const hasFinalDay = new RegExp(`\\bday\\s*${numDays}\\b`, 'i').test(text);
-      if (!hasFinalDay) {
-        const completionPrompt = `${targetPrompt}\n\nIMPORTANT CORRECTION: Do NOT stop at Day ${numDays - 1}. You MUST include Day ${numDays} as a full day section (${dayHeaders.join(', ')}).`;
-        try {
-          const retryText = await callGroq(completionPrompt, false);
-          if (new RegExp(`\\bday\\s*${numDays}\\b`, 'i').test(retryText) || retryText.length > text.length) {
-            text = retryText;
-          }
-        } catch (_) {}
-      }
+    // Guarantee all 1..numDays days are present in any language
+    if (tab === 'itinerary') {
+      text = await ensureAllDaysPresent(text, targetPrompt, numDays, dayHeaders, targetLang);
     }
 
     res.status(200).json({ success: true, tab, text });
@@ -372,10 +411,12 @@ router.post('/replan', async (req, res, next) => {
       `RULES:\n` +
       `1. Start with a concise "🔄 What Changed" section (2-3 bullet points) confirming the locked time, reordered place, or rescheduled missed spot.\n` +
       `2. STRICT DAY COUNT: Output the COMPLETE updated ${numDays}-day plan including ALL ${numDays} days sequentially:\n   - ${dayHeaders.join('\n   - ')}\n   Each day must have Morning, Afternoon, and Evening timings. NEVER skip or merge Day ${numDays}.\n` +
-      `3. Keep transitions realistic (account for queue hours, temple closing breaks, traffic, and meal times).\n` +
-      `4. Write the entire output clearly in ${targetLang} with helpful emojis for readability.`;
+      `3. HIGHLIGHT REQUIREMENT: Inside the Day-by-Day plan, prefix EVERY updated, locked, moved, or rescheduled item with "★ UPDATED:" (e.g., "- ★ UPDATED: 10:00 AM — Tirumala Darshan (Locked)") so the user sees their changes highlighted immediately.\n` +
+      `4. Keep transitions realistic (account for queue hours, temple closing breaks, traffic, and meal times).\n` +
+      `5. Write the entire output clearly in ${targetLang} (keeping the "Day 1", "Day 2", ... "Day ${numDays}" prefix at the start of each day header) with helpful emojis for readability.`;
 
-    const text = await callGroq(prompt, false);
+    let text = await callGroq(prompt, false);
+    text = await ensureAllDaysPresent(text, prompt, numDays, dayHeaders, targetLang);
     res.status(200).json({ success: true, text });
   } catch (error) {
     next(error);

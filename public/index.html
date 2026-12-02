@@ -7,7 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Nunito', sans-serif; background: #0f1923; min-height: 100vh; }
+        html, body { font-family: 'Nunito', sans-serif; background: #0f1923; min-height: 100vh; overflow-x: hidden; }
         .page { display: none; min-height: 100vh; }
 
         /* BACKEND STATUS BADGE */
@@ -30,7 +30,7 @@
         }
         .login-logo { font-family: 'Playfair Display', serif; font-size: 42px; color: #fff; letter-spacing: 2px; margin-bottom: 8px; text-shadow: 0 2px 20px rgba(0,0,0,0.5); }
         .login-tagline { color: #a8d8ea; font-size: 15px; margin-bottom: 36px; letter-spacing: 3px; text-transform: uppercase; }
-        .login-card { background: rgba(255,255,255,0.07); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; padding: 44px 40px; width: 360px; box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
+        .login-card { background: rgba(255,255,255,0.07); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; padding: 38px 32px; width: min(92vw, 380px); box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
         .login-card input { width: 100%; padding: 13px 18px; margin-bottom: 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: #fff; font-size: 15px; font-family: 'Nunito', sans-serif; outline: none; transition: border 0.3s; }
         .login-card input::placeholder { color: rgba(255,255,255,0.5); }
         .login-card input:focus { border-color: #56c2f5; }
@@ -138,7 +138,7 @@
 
         /* PLAN PAGE */
         #planPage { background: linear-gradient(170deg, rgba(15,25,35,0.95), rgba(10,40,60,0.97)), url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1600&q=80') center/cover no-repeat fixed; align-items: center; justify-content: center; padding: 40px 20px; }
-        .plan-card { background: rgba(139,137,137,0.06); backdrop-filter: blur(16px); border: 1px solid rgba(212,196,200,0.792); border-radius: 24px; padding: 44px 40px; width: 420px; box-shadow: 0 24px 60px rgba(15,15,15,0.724); }
+        .plan-card { background: rgba(139,137,137,0.06); backdrop-filter: blur(16px); border: 1px solid rgba(212,196,200,0.792); border-radius: 24px; padding: 36px 30px; width: min(94vw, 480px); box-shadow: 0 24px 60px rgba(15,15,15,0.724); }
         .plan-card h2 { font-family: 'Playfair Display', serif; color: #fff; font-size: 30px; margin-bottom: 6px; }
         .plan-card .subtitle { color: #7ab8d4; font-size: 13px; margin-bottom: 30px; letter-spacing: 2px; text-transform: uppercase; }
         .field-label { color: #a8c8d8; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px; }
@@ -195,10 +195,64 @@
         .btn-back { margin-top: 10px; padding: 14px 40px; background: transparent; border: 2px solid #0097d6; color: #56c2f5; border-radius: 12px; font-size: 15px; font-weight: 700; font-family: 'Nunito', sans-serif; cursor: pointer; transition: all 0.2s; }
         .btn-back:hover { background: rgba(0,151,214,0.15); transform: translateY(-2px); }
 
-        @media (max-width: 680px) {
+        @media (max-width: 700px) {
+            .server-status-badge { top: 10px; left: 10px; padding: 4px 10px; font-size: 10.5px; }
+            .top-profile-badge { top: 10px; right: 10px; padding: 4px 10px 4px 6px; gap: 7px; }
+            .profile-avatar { width: 28px; height: 28px; font-size: 12px; }
+            .profile-username { max-width: 82px; font-size: 12px; }
+            .profile-tag { font-size: 9px; }
+            .profile-dropdown { top: 56px; right: 10px; width: min(92vw, 270px); }
+
+            .login-logo { font-size: 32px; }
+            .login-tagline { font-size: 12px; margin-bottom: 24px; text-align: center; padding: 0 12px; }
+            .login-card { padding: 28px 20px; }
+
+            .dash-hero { height: 230px; padding: 20px 18px; }
+            .dash-hero-content h2 { font-size: 26px; }
+            .dash-hero-content p { font-size: 13px; }
+            .dash-body { padding: 20px 16px 80px; }
+            .dest-card { flex: 0 0 165px; height: 120px; }
+            .dash-cta-section { flex-direction: column; align-items: flex-start; gap: 16px; padding: 22px 18px; }
+            .dash-cta-section h3 { font-size: 21px; }
+            .btn-cta { width: 100%; text-align: center; }
+
+            .dest-detail-hero { height: 220px; padding: 20px 16px; }
+            .dest-detail-hero-content h2 { font-size: 27px; }
+            .dest-detail-body { padding: 20px 14px 80px; }
+            .compare-table { display: block; overflow-x: auto; white-space: nowrap; }
+            .savings-bar { flex-direction: column; align-items: flex-start; gap: 8px; }
+            .total-cost-bar { flex-direction: column; align-items: flex-start; gap: 8px; }
+
+            #planPage { padding: 60px 12px 80px; }
+            .plan-card { padding: 26px 18px; }
+            .plan-card h2 { font-size: 24px; }
+            .stay-toggle-row { gap: 8px; }
+
+            #transportSelectPage { padding: 58px 12px 76px; }
+            .ts-page-title { font-size: 23px; }
+            .ts-tr-top { flex-wrap: wrap; }
+            .ts-tr-price-col { text-align: left; width: 100%; margin-top: 6px; display: flex; align-items: baseline; gap: 8px; }
+            .ts-tr-footer { flex-direction: column; align-items: flex-start; gap: 10px; }
+
+            #resultPage { padding: 58px 12px 90px; }
+            .result-banner img { height: 138px; }
+            .result-banner-title { font-size: 21px; }
+            .result-banner-sub { font-size: 10px; letter-spacing: 0.9px; }
+            .trip-overview-card { padding: 16px 14px; }
+            .overview-route-title { font-size: 18px; }
             .overview-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .ts-kpi-grid { grid-template-columns: 1fr !important; }
             .ts-insights-grid { grid-template-columns: 1fr !important; }
+            .result-tab-btn { min-width: calc(33% - 6px); padding: 10px 6px; font-size: 12px; }
+            .result-tab-btn .tab-icon { font-size: 17px; }
+            .ai-content .day-block { padding: 14px 14px; }
+            .day-title-text { font-size: 15.5px; }
+
+            .modal-box { width: 95vw; padding: 18px 14px; max-height: 88vh; }
+            .expense-add-form, .expense-summary, .currency-grid { grid-template-columns: 1fr; }
+            .fab-group { bottom: 16px; right: 12px; gap: 8px; }
+            .fab { width: 44px; height: 44px; font-size: 19px; }
+            .theme-toggle { bottom: 16px; left: 12px; width: 40px; height: 40px; font-size: 18px; }
         }
 
         /* PERSONS CONTROL */
@@ -269,7 +323,7 @@
 
         /* TRANSPORT SELECTION PAGE */
         #transportSelectPage { background: #0f1923; flex-direction: column; align-items: center; padding: 40px 20px 60px; min-height: 100vh; }
-        .ts-page-wrap { width: 100%; max-width: 600px; }
+        .ts-page-wrap { width: 100%; max-width: 720px; margin: 0 auto; }
         .ts-page-back { background: transparent; border: none; color: #7ab8d4; font-size: 13px; font-family: 'Nunito',sans-serif; cursor: pointer; margin-bottom: 20px; display: flex; align-items: center; gap: 6px; padding: 0; }
         .ts-page-back:hover { color: #fff; }
         .ts-page-title { font-family: 'Playfair Display', serif; color: #fff; font-size: 28px; font-weight: 700; margin-bottom: 4px; }
@@ -338,7 +392,20 @@
         .ai-content ul { padding-left: 18px; margin: 8px 0; }
         .ai-content li { margin-bottom: 6px; color: #a8d8ea; }
         .ai-content strong { color: #00c4a7; }
-        .ai-content .day-block { background: rgba(255,255,255,0.04); border: 1px solid rgba(86,194,245,0.15); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+        .ai-content .day-block { background: linear-gradient(155deg, rgba(18,40,60,0.85), rgba(10,25,40,0.92)); border: 1px solid rgba(86,194,245,0.24); border-left: 4px solid #00c4a7; border-radius: 16px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.28); }
+        .day-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .day-num-pill { background: linear-gradient(135deg, #0097d6, #00c4a7); color: #fff; font-weight: 800; font-size: 11px; letter-spacing: 1px; padding: 4px 11px; border-radius: 20px; text-transform: uppercase; flex-shrink: 0; }
+        .day-title-text { font-family: 'Playfair Display', serif; color: #fff; font-size: 17px; font-weight: 700; line-height: 1.35; }
+        .time-pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; margin-right: 6px; letter-spacing: 0.4px; }
+        .time-morning { background: rgba(255,193,7,0.16); border: 1px solid rgba(255,193,7,0.4); color: #ffd166; }
+        .time-afternoon { background: rgba(86,194,245,0.16); border: 1px solid rgba(86,194,245,0.4); color: #56c2f5; }
+        .time-evening { background: rgba(155,93,229,0.18); border: 1px solid rgba(155,93,229,0.42); color: #d0a6ff; }
+        .time-night { background: rgba(99,102,241,0.18); border: 1px solid rgba(129,140,248,0.42); color: #a5b4fc; }
+        .custom-active-banner { background: linear-gradient(135deg, rgba(255,193,7,0.14), rgba(0,196,167,0.12)); border: 1px solid rgba(255,193,7,0.42); border-radius: 14px; padding: 12px 15px; margin-bottom: 16px; display: flex; align-items: flex-start; gap: 10px; }
+        .custom-active-badge { background: rgba(255,193,7,0.22); border: 1px solid rgba(255,193,7,0.55); color: #ffd166; font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 12px; white-space: nowrap; flex-shrink: 0; }
+        .custom-highlight-item { background: linear-gradient(135deg, rgba(255,193,7,0.16), rgba(0,196,167,0.14)); border: 1px solid rgba(255,193,7,0.48); border-left: 4px solid #ffd166; border-radius: 11px; padding: 10px 13px; margin: 8px 0; list-style: none !important; color: #fff6d6 !important; box-shadow: 0 4px 14px rgba(255,193,7,0.08); }
+        .custom-tag-badge { display: inline-block; background: #ffd166; color: #0f1923; font-size: 10px; font-weight: 900; letter-spacing: 0.5px; padding: 2px 7px; border-radius: 10px; margin-right: 7px; text-transform: uppercase; vertical-align: middle; }
+        .replan-diff-card { background: rgba(0,196,167,0.1); border: 1px solid rgba(0,196,167,0.38); border-left: 4px solid #00c4a7; border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; }
         .ai-content .cost-badge { display: inline-block; background: rgba(0,196,167,0.12); border: 1px solid rgba(0,196,167,0.3); border-radius: 20px; padding: 2px 10px; font-size: 12px; color: #00c4a7; font-weight: 700; margin: 2px; }
         .ai-content .tip-box { background: rgba(0,151,214,0.08); border-left: 3px solid #0097d6; border-radius: 0 10px 10px 0; padding: 12px 16px; margin: 12px 0; font-size: 13px; color: #a8d8ea; }
         .tab-loading { display: flex; align-items: center; gap: 10px; color: #7ab8d4; font-size: 14px; padding: 20px 0; }
@@ -353,13 +420,13 @@
         body.light .plan-card input,body.light .plan-card select{background:#fff;color:#1a2a3a;border-color:rgba(0,0,0,0.2);}
         body.light .plan-card h2,.light .section-title{color:#1a2a3a;}
         body.light .field-label{color:#5a7a8a;}
-        body.light .ai-content{color:#2a3a4a;} body.light .ai-content li{color:#3a4a5a;}
+        body.light .ai-content{color:#2a3a4a;} body.light .ai-content li{color:#3a4a5a;} body.light .ai-content .day-block{background:#f7fbfe;border-color:rgba(0,151,214,0.2);} body.light .day-title-text{color:#1a2a3a;} body.light .custom-highlight-item{background:rgba(255,193,7,0.14);color:#3a2800 !important;}
         body.light .ts-tr-card{background:#fff;border-color:rgba(0,0,0,0.1);}
         body.light .ts-tr-name{color:#1a2a3a;} body.light .ts-tr-sub{color:#5a7a8a;}
         body.light .trip-summary-card, body.light .trip-overview-card, body.light .lang-bar-wrap{background:#fff;border-color:rgba(0,0,0,0.1);} body.light .ts-value, body.light .overview-route-title, body.light .overview-stat-val, body.light .trip-summary-header h3{color:#1a2a3a;} body.light .ts-kpi-card, body.light .ts-insight-card, body.light .overview-stat-tile{background:#f5f9fc;border-color:rgba(0,0,0,0.08);} body.light .lang-pill{background:#f0f6fa;color:#1a2a3a;border-color:rgba(0,0,0,0.14);}
         body.light .modal-box{background:#fff;border-color:rgba(0,0,0,0.1);} body.light .modal-title{color:#1a2a3a;}
 
-        .theme-toggle{position:fixed;top:16px;right:16px;z-index:9999;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;transition:all 0.3s;backdrop-filter:blur(10px);box-shadow:0 4px 12px rgba(0,0,0,0.3);}
+        .theme-toggle{position:fixed;bottom:22px;left:16px;z-index:9998;background:rgba(15,25,35,0.85);border:1px solid rgba(86,194,245,0.3);border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;transition:all 0.3s;backdrop-filter:blur(10px);box-shadow:0 4px 12px rgba(0,0,0,0.3);}
         .theme-toggle:hover{transform:scale(1.1);}
         body.light .theme-toggle{background:rgba(0,0,0,0.08);border-color:rgba(0,0,0,0.15);}
 
@@ -1501,7 +1568,7 @@ function renderDashboardDestinations() {
 // Show Page function
 function showPage(pageId) {
     document.querySelectorAll(".page").forEach(p => p.style.display = "none");
-    const flexPages = ["loginPage", "planPage", "processingPage", "resultPage"];
+    const flexPages = ["loginPage", "planPage", "processingPage", "transportSelectPage", "budgetWarnPage", "resultPage"];
     document.getElementById(pageId).style.display = flexPages.includes(pageId) ? "flex" : "block";
 }
 
@@ -2808,6 +2875,7 @@ function proceedAnyway() {
 }
 
 var _rawItineraryText = '';
+var _lastReplanNote = '';
 var _itineraryHistory = [];
 var _currentReplanMode = 'custom';
 var _currentPlanLanguage = 'English';
@@ -2859,7 +2927,7 @@ function undoReplan() {
     _rawItineraryText = prev;
     _rawTabText['itinerary'] = prev;
     var sec = document.getElementById('section-itinerary');
-    if (sec) sec.innerHTML = '<div class="ai-content">' + formatAiText(prev) + '</div>';
+    if (sec) sec.innerHTML = renderItineraryWithHighlights(prev);
     updateReplanUIControls();
     showToast('Restored previous itinerary');
 }
@@ -2917,7 +2985,7 @@ async function selectPlanLanguage(lang, clickedBtn) {
             if (_englishTabCache[tab]) {
                 var sec = document.getElementById('section-' + tab);
                 if (sec) {
-                    sec.innerHTML = '<div class="ai-content">' + formatAiText(_englishTabCache[tab]) + '</div>';
+                    sec.innerHTML = tab === 'itinerary' ? renderItineraryWithHighlights(_englishTabCache[tab]) : ('<div class="ai-content">' + formatAiText(_englishTabCache[tab]) + '</div>');
                     sec.dataset.aiLoaded = 'true';
                     _rawTabText[tab] = _englishTabCache[tab];
                 }
@@ -2970,7 +3038,7 @@ ${JSON.stringify({ summaryData: sourceSummary, tabText: sourceTabText.slice(0, 5
         if (translatedTabText) {
             var activeSec = document.getElementById('section-' + activeTab);
             if (activeSec) {
-                activeSec.innerHTML = '<div class="ai-content">' + formatAiText(translatedTabText) + '</div>';
+                activeSec.innerHTML = activeTab === 'itinerary' ? renderItineraryWithHighlights(translatedTabText) : ('<div class="ai-content">' + formatAiText(translatedTabText) + '</div>');
                 activeSec.dataset.aiLoaded = 'true';
             }
             _rawTabText[activeTab] = translatedTabText;
@@ -3052,10 +3120,11 @@ Start with 2-3 bullet points of What Changed, then give full updated Day 1..Day 
         if (prevText && prevText !== newText) {
             _itineraryHistory.push(prevText);
         }
+        _lastReplanNote = userUpdate;
         _rawItineraryText = newText;
         _rawTabText['itinerary'] = newText;
         if (_currentPlanLanguage === 'English') _englishTabCache['itinerary'] = newText;
-        sec.innerHTML = '<div class="ai-content">' + formatAiText(newText) + '</div>';
+        sec.innerHTML = renderItineraryWithHighlights(newText);
         sec.dataset.aiLoaded = 'true';
         if (badge) badge.style.display = 'inline-block';
         if (inp) inp.value = '';
@@ -3085,6 +3154,7 @@ async function generateFullPlan(remainingBudget) {
         transport: _tsPicked ? _tsPicked.name : 'Own arrangement'
     };
     _rawItineraryText = '';
+    _lastReplanNote = '';
     _itineraryHistory = [];
     _currentReplanMode = 'custom';
     _currentSummaryData = null;
@@ -3199,7 +3269,7 @@ async function loadAiTab(tab) {
         if (tab === 'itinerary') {
             _rawItineraryText = text;
         }
-        sec.innerHTML = '<div class="ai-content">' + formatAiText(text) + '</div>';
+        sec.innerHTML = tab === 'itinerary' ? renderItineraryWithHighlights(text) : ('<div class="ai-content">' + formatAiText(text) + '</div>');
         sec.dataset.aiLoaded = 'true';
     } catch(e) {
         sec.innerHTML = '<div class="ai-content" style="color:#ff6b6b;padding:16px;">⚠️ ' + e.message + '</div>';
@@ -3256,49 +3326,147 @@ function renderTripSummary(s) {
         + '</div>';
 }
 
-function formatAiText(text) {
-    var lines = text.split('\n'), html = '', inList = false, inDayBlock = false;
+function extractCustomKeywords() {
+    var combined = ((aiTripData && aiTripData.customNotes) || '') + ' ' + (_lastReplanNote || '');
+    if (!combined.trim()) return [];
+    var stopWords = {
+        the:1, and:1, for:1, with:1, this:1, that:1, from:1, into:1, around:1, day:1,
+        morning:1, afternoon:1, evening:1, night:1, want:1, visit:1, first:1, please:1,
+        have:1, fixed:1, keep:1, make:1, replan:1, adjust:1, schedule:1, plan:1, today:1,
+        tomorrow:1, delayed:1, missed:1, closed:1, slot:1, places:1, spots:1, other:1,
+        more:1, less:1, free:1, before:1, after:1, time:1, hours:1, buffer:1, smoothly:1
+    };
+    return combined.toLowerCase().split(/[^a-z0-9:]+/).filter(function(w) {
+        return w.length >= 4 && !stopWords[w] && !/^day\d+$/.test(w);
+    });
+}
+
+function renderItineraryWithHighlights(text) {
+    var customNotes = (aiTripData && aiTripData.customNotes) ? aiTripData.customNotes.trim() : '';
+    var activeNote = _lastReplanNote || customNotes;
+    var bannerHtml = '';
+    if (activeNote) {
+        bannerHtml = '<div class="custom-active-banner">'
+            + '<span class="custom-active-badge">★ Customized Schedule</span>'
+            + '<div style="font-size:12.5px;color:#fff6d6;line-height:1.45;"><strong>Your preference applied:</strong> ' + esc(activeNote) + '</div>'
+            + '</div>';
+    }
+    return '<div class="ai-content">' + bannerHtml + formatAiText(text, extractCustomKeywords()) + '</div>';
+}
+
+function isLineCustomized(cleanLine, customKeywords) {
+    if (/★\s*(CUSTOMIZED|UPDATED)|📌\s*(CUSTOMIZED|UPDATED)|\[CUSTOM\]/i.test(cleanLine)) {
+        return true;
+    }
+    if (!customKeywords || customKeywords.length === 0) return false;
+    var lower = cleanLine.toLowerCase();
+    var hits = 0;
+    for (var i = 0; i < customKeywords.length; i++) {
+        if (lower.indexOf(customKeywords[i]) !== -1) {
+            hits++;
+            if (hits >= 1 && customKeywords[i].length >= 5) return true;
+        }
+    }
+    return hits >= 2;
+}
+
+function decorateLineHtml(rawLine) {
+    var clean = rawLine
+        .replace(/^(?:★\s*(?:CUSTOMIZED|UPDATED)|📌\s*(?:CUSTOMIZED|UPDATED)|\[CUSTOM\])\s*:?\s*/i, '')
+        .trim();
+    var formatted = inl(clean);
+    formatted = formatted
+        .replace(/^(<strong>)?(Morning|🌅\s*Morning)([^<]*)(<\/strong>)?\s*:?/i, '<span class="time-pill time-morning">🌅 Morning$3</span> ')
+        .replace(/^(<strong>)?(Afternoon|☀️\s*Afternoon)([^<]*)(<\/strong>)?\s*:?/i, '<span class="time-pill time-afternoon">☀️ Afternoon$3</span> ')
+        .replace(/^(<strong>)?(Evening|🌆\s*Evening)([^<]*)(<\/strong>)?\s*:?/i, '<span class="time-pill time-evening">🌆 Evening$3</span> ')
+        .replace(/^(<strong>)?(Night|🌙\s*Night)([^<]*)(<\/strong>)?\s*:?/i, '<span class="time-pill time-night">🌙 Night$3</span> ');
+    return formatted;
+}
+
+function formatAiText(text, customKeywords) {
+    var lines = text.split('\n'), html = '', inList = false, inDayBlock = false, inDiffCard = false;
     lines.forEach(function(line) {
         line = line.trim();
         if (!line) { if (inList) { html += '</ul>'; inList = false; } return; }
         var cleanHeader = line.replace(/^#+\s*/, '').replace(/^\*\*|\*\*$/g, '').trim();
-        if (/^(?:📅|🗓️?)?\s*day\s*\d+/i.test(cleanHeader)) {
+
+        // Highlighted "What Changed" block after replanning
+        if (/^(?:🔄\s*)?what changed/i.test(cleanHeader)) {
             if (inList) { html += '</ul>'; inList = false; }
+            if (inDayBlock) { html += '</div>'; inDayBlock = false; }
+            if (inDiffCard) { html += '</div>'; }
+            html += '<div class="replan-diff-card"><h4 style="margin-top:0;color:#00c4a7;">🔄 What Changed</h4>';
+            inDiffCard = true;
+            return;
+        }
+
+        // Day X Card Header
+        var dayMatch = cleanHeader.match(/^(?:📅|🗓️?)?\s*(day\s*\d+)[:\s\-–]*(.*)$/i);
+        if (dayMatch) {
+            if (inList) { html += '</ul>'; inList = false; }
+            if (inDiffCard) { html += '</div>'; inDiffCard = false; }
             if (inDayBlock) { html += '</div>'; }
-            html += '<div class="day-block"><h4>' + esc(cleanHeader) + '</h4>';
+            var dayNumLabel = dayMatch[1].toUpperCase();
+            var dayTitleRest = (dayMatch[2] || '').trim() || 'Day Itinerary';
+            html += '<div class="day-block"><div class="day-card-head"><span class="day-num-pill">' + esc(dayNumLabel) + '</span><span class="day-title-text">' + esc(dayTitleRest) + '</span></div>';
             inDayBlock = true;
             return;
         }
+
         if (/^#{1,3}\s/.test(line)) {
             if (inList) { html += '</ul>'; inList = false; }
+            if (inDiffCard) { html += '</div>'; inDiffCard = false; }
             if (inDayBlock && !/^(morning|afternoon|evening|night)/i.test(cleanHeader)) { html += '</div>'; inDayBlock = false; }
-            html += '<h' + (line.match(/^#+/)[0].length === 1 ? '3' : '4') + '>' + esc(line.replace(/^#+\s*/,'')) + '</h' + (line.match(/^#+/)[0].length === 1 ? '3' : '4') + '>'; return;
+            html += '<h' + (line.match(/^#+/)[0].length === 1 ? '3' : '4') + '>' + esc(line.replace(/^#+\s*/,'')) + '</h' + (line.match(/^#+/)[0].length === 1 ? '3' : '4') + '>';
+            return;
         }
         if (/^\*\*.*\*\*$/.test(line)) {
             if (inList) { html += '</ul>'; inList = false; }
-            html += '<h4>' + esc(line.replace(/\*\*/g,'')) + '</h4>'; return;
+            html += '<h4>' + esc(line.replace(/\*\*/g,'')) + '</h4>';
+            return;
         }
         if (/^[-•*]\s/.test(line)) {
+            var itemText = line.replace(/^[-•*]\s/, '');
+            if (isLineCustomized(itemText, customKeywords)) {
+                if (inList) { html += '</ul>'; inList = false; }
+                html += '<div class="custom-highlight-item"><span class="custom-tag-badge">★ Customized</span>' + decorateLineHtml(itemText) + '</div>';
+                return;
+            }
             if (!inList) { html += '<ul>'; inList = true; }
-            html += '<li>' + inl(line.replace(/^[-•*]\s/,'')) + '</li>'; return;
+            html += '<li>' + decorateLineHtml(itemText) + '</li>';
+            return;
         }
         if (/^\d+\.\s/.test(line)) {
             if (inList) { html += '</ul>'; inList = false; }
-            html += '<p style="margin:8px 0;color:#c8e4f0;">• ' + inl(line.replace(/^\d+\.\s/,'')) + '</p>'; return;
+            var numText = line.replace(/^\d+\.\s/, '');
+            if (isLineCustomized(numText, customKeywords)) {
+                html += '<div class="custom-highlight-item"><span class="custom-tag-badge">★ Customized</span>' + decorateLineHtml(numText) + '</div>';
+                return;
+            }
+            html += '<p style="margin:8px 0;color:#c8e4f0;">• ' + decorateLineHtml(numText) + '</p>';
+            return;
         }
         if (/^(💡|tip:|note:|pro tip:)/i.test(line)) {
             if (inList) { html += '</ul>'; inList = false; }
-            html += '<div class="tip-box">' + inl(line) + '</div>'; return;
+            html += '<div class="tip-box">' + inl(line) + '</div>';
+            return;
         }
         if (/^---+$/.test(line)) {
             if (inList) { html += '</ul>'; inList = false; }
+            if (inDiffCard) { html += '</div>'; inDiffCard = false; }
             if (inDayBlock) { html += '</div>'; inDayBlock = false; }
-            html += '<hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);margin:16px 0;">'; return;
+            html += '<hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);margin:16px 0;">';
+            return;
         }
         if (inList) { html += '</ul>'; inList = false; }
-        html += '<p style="margin:6px 0;color:#c8e4f0;">' + inl(line) + '</p>';
+        if (isLineCustomized(line, customKeywords)) {
+            html += '<div class="custom-highlight-item"><span class="custom-tag-badge">★ Customized</span>' + decorateLineHtml(line) + '</div>';
+            return;
+        }
+        html += '<p style="margin:6px 0;color:#c8e4f0;">' + decorateLineHtml(line) + '</p>';
     });
     if (inList) html += '</ul>';
+    if (inDiffCard) html += '</div>';
     if (inDayBlock) html += '</div>';
     return html;
 }
