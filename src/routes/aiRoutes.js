@@ -233,7 +233,7 @@ router.post('/transport', async (req, res, next) => {
 // @desc    Generate content for specific AI tabs (itinerary, hotels, food, budget)
 router.post('/tab', async (req, res, next) => {
   try {
-    const { tab, source, dest, days, persons, budget, style, stay, travelDate, date } = req.body;
+    const { tab, source, dest, days, persons, budget, style, stay, travelDate, date, customNotes } = req.body;
     const dateInfo = parseTravelDateInfo(travelDate || date || null);
     const dateStr = dateInfo ? ` | Start Date: ${dateInfo.formatted} (${dateInfo.dayFull})` : '';
 
@@ -248,8 +248,13 @@ router.post('/tab', async (req, res, next) => {
       ? `The trip starts on ${dateInfo.formatted} (${dateInfo.dayFull}). Label each day header with its exact date and weekday (e.g., "Day 1 (${dateInfo.formatted}, ${dateInfo.dayFull})"). Account for seasonal weather and weekday/weekend timings.`
       : `Use Day 1, Day 2 etc. as headers.`;
 
+    const cleanCustomNotes = typeof customNotes === 'string' ? customNotes.trim().slice(0, 800) : '';
+    const customNotesInstruction = cleanCustomNotes
+      ? `\n\nUSER'S CUSTOM SCHEDULE, FIXED SLOTS & PRIORITY PREFERENCES (Note: may be in English or Telugu-English/Tanglish — MUST obey strictly):\n"${cleanCustomNotes}"\nLock any exact date/time slots mentioned (such as Tirumala Darshanam, temple slots, boat timings, check-in) with realistic queue/travel buffers before & after, and put any "first visit" places at the requested priority order.`
+      : '';
+
     const prompts = {
-      itinerary: `You are an expert Indian travel planner. Create a detailed ${days}-day itinerary for a trip from ${source} to ${dest}.\n${ctx}\nGive a day-by-day plan with morning, afternoon and evening activities. Include specific place names, timings, and quick tips. ${itineraryDateInstruction} Use emojis for readability. End with 2-3 golden travel tips.`,
+      itinerary: `You are an expert Indian travel planner. Create a detailed ${days}-day itinerary for a trip from ${source} to ${dest}.\n${ctx}\nGive a day-by-day plan with morning, afternoon and evening activities. Include specific place names, timings, and quick tips. ${itineraryDateInstruction}${customNotesInstruction}\nUse emojis for readability. End with 2-3 golden travel tips.`,
 
       hotels:
         stay === 'relative'
@@ -267,6 +272,67 @@ router.post('/tab', async (req, res, next) => {
     const text = await callGroq(targetPrompt, false);
 
     res.status(200).json({ success: true, tab, text });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// @route   POST /api/ai/replan
+// @desc    Dynamically regenerate/replan itinerary for fixed darshan/appointment timings, visit-first priority, or missed/delayed activities
+router.post('/replan', async (req, res, next) => {
+  try {
+    const {
+      source,
+      dest,
+      days,
+      persons,
+      budget,
+      style,
+      stay,
+      travelDate,
+      date,
+      transport,
+      currentItinerary,
+      userUpdate,
+      replanMode,
+    } = req.body;
+
+    const cleanUpdate = typeof userUpdate === 'string' ? userUpdate.trim().slice(0, 1000) : '';
+    if (!cleanUpdate) {
+      return res.status(400).json({ success: false, message: 'Please tell us how you want to adjust or replan your trip.' });
+    }
+    if (!dest) {
+      return res.status(400).json({ success: false, message: 'Destination is required for replanning.' });
+    }
+
+    const dateInfo = parseTravelDateInfo(travelDate || date || null);
+    const dateStr = dateInfo ? `${dateInfo.formatted} (${dateInfo.dayFull})` : 'Flexible start date';
+    const stayNote = stay === 'relative' ? "Staying at relative's house (₹0)" : 'Hotel/guesthouse stay';
+    const trimmedPlan = typeof currentItinerary === 'string' ? currentItinerary.trim().slice(0, 3500) : '';
+
+    const modeGuidance = {
+      fixed_slot: 'Focus on locking the fixed appointment/darshan/booking time exactly as requested, adding realistic travel & queue buffers before and after, and shifting surrounding attractions smoothly.',
+      visit_first: 'Prioritize visiting the requested place first in the specified slot, then optimize remaining sights geographically so there is minimal backtracking.',
+      missed_delayed: 'The traveller was delayed or missed a planned activity ("avvale"). Reschedule missed high-priority spots into later open slots or swap nearby open alternatives without breaking already-finished parts.',
+      closed_swap: 'Replace the closed/unavailable attraction with the best open nearby alternative matching the same travel style and pace.',
+    };
+
+    const prompt =
+      `You are an adaptive Indian travel planner helping a traveller customize or recover their live trip in real time.\n` +
+      `Note: The user may write in English or Telugu-English (Tanglish, e.g., "darshanam undi", "first chudali", "avvale" meaning didn't happen/missed, "tarvata" meaning after).\n\n` +
+      `TRIP DETAILS:\n` +
+      `Route: ${source || 'Origin'} → ${dest} | Days: ${days || 3} | Start Date: ${dateStr} | Persons: ${persons || 1} | Remaining Budget: ₹${Number(budget || 0).toLocaleString()} | Style: ${style || 'comfort'} | ${stayNote} | Transport: ${transport || 'Planned transit'}\n\n` +
+      (trimmedPlan ? `CURRENT ITINERARY:\n${trimmedPlan}\n\n` : '') +
+      `USER'S REQUEST / LIVE UPDATE:\n"${cleanUpdate}"\n` +
+      (modeGuidance[replanMode] ? `STRATEGY: ${modeGuidance[replanMode]}\n\n` : '\n') +
+      `RULES:\n` +
+      `1. Start with a concise "🔄 What Changed" section (2-3 bullet points) confirming the locked time, reordered place, or rescheduled missed spot.\n` +
+      `2. Then output the COMPLETE updated ${days || 3}-day plan (Day 1, Day 2, etc.${dateInfo ? ` starting ${dateInfo.formatted}, ${dateInfo.dayFull}` : ''}) with Morning, Afternoon, and Evening timings.\n` +
+      `3. Keep transitions realistic (account for darshan queue hours, temple closing breaks, traffic, and meal times).\n` +
+      `4. Respond clearly in English with helpful emojis for readability.`;
+
+    const text = await callGroq(prompt, false);
+    res.status(200).json({ success: true, text });
   } catch (error) {
     next(error);
   }

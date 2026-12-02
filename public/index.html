@@ -792,6 +792,14 @@
             </div>
         </div>
 
+        <div class="field-label">✍️ Fixed Timings / Custom Preferences <span style="font-size:11px;color:#00c4a7;font-weight:600;margin-left:6px;">(Optional)</span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <button type="button" class="pack-cat-btn" onclick="prefillCustomNote('darshan')">🛕 Darshan / Fixed Time</button>
+            <button type="button" class="pack-cat-btn" onclick="prefillCustomNote('first')">🥇 Visit Something First</button>
+            <button type="button" class="pack-cat-btn" onclick="prefillCustomNote('relaxed')">😌 Relaxed Pace</button>
+        </div>
+        <textarea id="customTripNotes" rows="2" placeholder="e.g. Day 2 at 10 AM Tirumala Darshanam undi, Day 1 first Padmavathi Temple chudali, evenings free..." style="width:100%;padding:11px 14px;margin-bottom:18px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;font-size:13.5px;font-family:'Nunito',sans-serif;outline:none;resize:vertical;"></textarea>
+
         <button class="btn-primary" onclick="processTrip()">✨ Generate AI Plan</button>
         <p id="planError" class="error"></p>
     </div>
@@ -912,6 +920,33 @@
             </button>
         </div>
         <div style="background:rgba(255,255,255,0.07);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.15);border-radius:20px;padding:24px;margin-top:12px;">
+            <div id="replanPanelWrap" style="background:rgba(0,151,214,0.09);border:1px solid rgba(86,194,245,0.28);border-radius:16px;padding:16px;margin-bottom:18px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                    <div style="font-size:13.5px;font-weight:800;color:#56c2f5;display:flex;align-items:center;gap:6px;">
+                        🔄 Customize / Replan Your Trip
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span id="replanStatusBadge" style="display:none;background:rgba(0,196,167,0.16);border:1px solid rgba(0,196,167,0.4);color:#00c4a7;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;">✅ Plan Updated</span>
+                        <button type="button" id="replanUndoBtn" onclick="undoReplan()" style="display:none;padding:4px 10px;border-radius:14px;border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.08);color:#c8e4f0;font-size:11px;font-weight:700;cursor:pointer;">↩️ Undo</button>
+                    </div>
+                </div>
+                <div style="font-size:12px;color:#a8d8ea;margin-bottom:10px;">
+                    Fixed darshanam/slot unna, oka place mundu chudalanna, leda delay valla eeroju place miss ayina (avvale) — ikkada cheppandi, plan instant ga adjust avutundi:
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+                    <button type="button" class="pack-cat-btn" id="replanChip-fixed_slot" onclick="prefillReplan('fixed_slot')">🛕 Fixed Darshan / Slot</button>
+                    <button type="button" class="pack-cat-btn" id="replanChip-visit_first" onclick="prefillReplan('visit_first')">🥇 Visit Place First</button>
+                    <button type="button" class="pack-cat-btn" id="replanChip-missed_delayed" onclick="prefillReplan('missed_delayed')">⏰ Missed / Delayed (Avvale)</button>
+                    <button type="button" class="pack-cat-btn" id="replanChip-closed_swap" onclick="prefillReplan('closed_swap')">🌧️ Closed / Swap Spot</button>
+                </div>
+                <textarea id="replanInput" rows="2" placeholder="e.g. Day 2 morning 10 AM Tirumala darshanam undi, or Day 1 evening spot avvale so Day 2 ki shift cheyyi..." style="width:100%;padding:10px 13px;border-radius:10px;border:1px solid rgba(86,194,245,0.3);background:rgba(0,0,0,0.22);color:#fff;font-size:13px;font-family:'Nunito',sans-serif;outline:none;resize:vertical;margin-bottom:10px;"></textarea>
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <button type="button" id="replanBtn" onclick="replanItinerary()" style="padding:10px 18px;border:none;border-radius:10px;background:linear-gradient(135deg,#0097d6,#00c4a7);color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:'Nunito',sans-serif;">
+                        ✨ Replan &amp; Update Schedule
+                    </button>
+                    <span id="replanHelperMsg" style="font-size:11.5px;color:#7ab8d4;">Understands English &amp; Telugu-English (Tanglish)</span>
+                </div>
+            </div>
             <div class="result-section open" id="section-itinerary"><div class="tab-loading"><div class="mini-loader"></div> Generating itinerary...</div></div>
             <div class="result-section" id="section-hotels"></div>
             <div class="result-section" id="section-transport"></div>
@@ -2116,6 +2151,8 @@ async function processTrip() {
     var days       = document.getElementById("days").value;
     var budget     = document.getElementById("budget").value;
     var style      = document.getElementById("travelStyle").value;
+    var customNotesEl = document.getElementById("customTripNotes");
+    var customNotes = customNotesEl ? customNotesEl.value.trim() : "";
     var err        = document.getElementById("planError");
 
     if (!source)     { err.innerText = "Please enter your source city."; return; }
@@ -2125,7 +2162,7 @@ async function processTrip() {
     if (!budget)     { err.innerText = "Please enter your budget."; return; }
     err.innerText = "";
 
-    _tripFormData = { source, dest, travelDate, days, budget: parseInt(budget), style, persons: planPersons, stay: planStay };
+    _tripFormData = { source, dest, travelDate, days, budget: parseInt(budget), style, persons: planPersons, stay: planStay, customNotes };
     _tsPicked = null;
 
     var dateInfo = parseClientDateInfo(travelDate);
@@ -2689,6 +2726,136 @@ function proceedAnyway() {
     generateFullPlan(Math.max(remaining, 0));
 }
 
+var _rawItineraryText = '';
+var _itineraryHistory = [];
+var _currentReplanMode = 'custom';
+
+function prefillCustomNote(mode) {
+    var inp = document.getElementById('customTripNotes');
+    if (!inp) return;
+    var templates = {
+        darshan: 'Day 2 at 10:00 AM I have fixed Tirumala Darshan / booking slot — adjust other places around this time.',
+        first: 'I want to visit ___ first on Day 1 morning before other sights.',
+        relaxed: 'Keep evenings relaxed without rushing too many places in a single day.'
+    };
+    var txt = templates[mode] || '';
+    inp.value = inp.value.trim() ? (inp.value.trim() + ' ' + txt) : txt;
+    inp.focus();
+}
+
+function prefillReplan(mode) {
+    _currentReplanMode = mode || 'custom';
+    ['fixed_slot', 'visit_first', 'missed_delayed', 'closed_swap'].forEach(function(m) {
+        var chip = document.getElementById('replanChip-' + m);
+        if (chip) chip.classList.toggle('active', m === mode);
+    });
+    var inp = document.getElementById('replanInput');
+    if (!inp) return;
+    var templates = {
+        fixed_slot: 'Day 2 at 10:00 AM I have Tirumala Darshan / fixed appointment. Please keep 3-4 hours buffer for this and reschedule surrounding places cleanly.',
+        visit_first: 'I want to visit ___ first on Day 1 before the other spots. Please reorder the day smoothly.',
+        missed_delayed: 'Today I got delayed and could not complete ___ (avvale). Please replan the remaining schedule so I can cover important spots tomorrow.',
+        closed_swap: '___ is closed / not possible right now. Please suggest a nearby open alternative and update the schedule.'
+    };
+    inp.value = templates[mode] || '';
+    inp.focus();
+}
+
+function updateReplanUIControls() {
+    var undoBtn = document.getElementById('replanUndoBtn');
+    if (undoBtn) undoBtn.style.display = _itineraryHistory.length > 0 ? 'inline-block' : 'none';
+}
+
+function undoReplan() {
+    if (_itineraryHistory.length === 0) return;
+    var prev = _itineraryHistory.pop();
+    _rawItineraryText = prev;
+    var sec = document.getElementById('section-itinerary');
+    if (sec) sec.innerHTML = '<div class="ai-content">' + formatAiText(prev) + '</div>';
+    updateReplanUIControls();
+    showToast('Restored previous itinerary');
+}
+
+async function replanItinerary() {
+    var inp = document.getElementById('replanInput');
+    var btn = document.getElementById('replanBtn');
+    var badge = document.getElementById('replanStatusBadge');
+    var userUpdate = inp ? inp.value.trim() : '';
+    if (!userUpdate) {
+        showToast('Please enter what you want to change or replan!');
+        if (inp) inp.focus();
+        return;
+    }
+
+    var sec = document.getElementById('section-itinerary');
+    var prevText = _rawItineraryText || (sec ? sec.innerText : '');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerText = '⏳ Replanning Schedule...';
+    }
+    if (sec) {
+        sec.innerHTML = '<div class="tab-loading"><div class="mini-loader"></div> Adjusting your schedule to your new timings &amp; priorities...</div>';
+    }
+
+    try {
+        let newText;
+        if (isBackendConnected) {
+            const resp = await fetch(`${API_BASE}/ai/replan`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    source: aiTripData.source,
+                    dest: aiTripData.dest,
+                    days: aiTripData.days,
+                    travelDate: aiTripData.travelDate,
+                    persons: aiTripData.persons,
+                    budget: aiTripData.budget,
+                    style: aiTripData.style,
+                    stay: aiTripData.stay,
+                    transport: aiTripData.transport,
+                    currentItinerary: prevText,
+                    userUpdate,
+                    replanMode: _currentReplanMode
+                })
+            });
+            const data = await resp.json();
+            if (data.success && data.text) {
+                newText = data.text;
+            } else {
+                throw new Error(data.message || 'Could not replan itinerary');
+            }
+        } else {
+            const prompt = `Replan this ${aiTripData.days}-day trip from ${aiTripData.source} to ${aiTripData.dest} (start date: ${aiTripData.travelDate || 'flexible'}).
+Current Plan:
+${prevText.slice(0, 2500)}
+User Request: "${userUpdate}"
+Start with 2-3 bullet points of What Changed, then give full updated Day 1..Day N plan.`;
+            newText = await callDirectGroq(prompt, false);
+        }
+
+        if (prevText && prevText !== newText) {
+            _itineraryHistory.push(prevText);
+        }
+        _rawItineraryText = newText;
+        sec.innerHTML = '<div class="ai-content">' + formatAiText(newText) + '</div>';
+        sec.dataset.aiLoaded = 'true';
+        if (badge) badge.style.display = 'inline-block';
+        if (inp) inp.value = '';
+        updateReplanUIControls();
+        showToast('✅ Schedule replanned!');
+    } catch (e) {
+        if (prevText && sec) {
+            sec.innerHTML = '<div class="ai-content">' + formatAiText(prevText) + '</div>';
+        }
+        showToast('⚠️ ' + e.message);
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerText = '✨ Replan & Update Schedule';
+        }
+    }
+}
+
 async function generateFullPlan(remainingBudget) {
     var t = _tripFormData;
     var dateInfo = parseClientDateInfo(t.travelDate);
@@ -2696,8 +2863,17 @@ async function generateFullPlan(remainingBudget) {
         source: t.source, dest: t.dest, travelDate: t.travelDate, days: t.days,
         budget: remainingBudget, style: t.style,
         persons: t.persons, stay: t.stay,
+        customNotes: t.customNotes || '',
         transport: _tsPicked ? _tsPicked.name : 'Own arrangement'
     };
+    _rawItineraryText = '';
+    _itineraryHistory = [];
+    _currentReplanMode = 'custom';
+    var badge = document.getElementById('replanStatusBadge');
+    if (badge) badge.style.display = 'none';
+    var replanInp = document.getElementById('replanInput');
+    if (replanInp) replanInp.value = '';
+    updateReplanUIControls();
 
     var styleLabels = {
         budget:'🎒 Budget Backpacker', comfort:'😊 Comfort Traveller',
@@ -2725,6 +2901,8 @@ async function generateFullPlan(remainingBudget) {
     });
     document.getElementById('tab-itinerary').classList.add('active');
     document.getElementById('section-itinerary').classList.add('open');
+    var replanWrap = document.getElementById('replanPanelWrap');
+    if (replanWrap) replanWrap.style.display = 'block';
     document.getElementById('tripSummaryBody').innerHTML =
         '<div class="ts-loading"><div class="mini-loader"></div> Building your trip summary...</div>';
 
@@ -2749,6 +2927,8 @@ function switchAiTab(tab) {
         document.getElementById('tab-' + t).classList.toggle('active', t === tab);
         document.getElementById('section-' + t).classList.toggle('open', t === tab);
     });
+    var replanWrap = document.getElementById('replanPanelWrap');
+    if (replanWrap) replanWrap.style.display = (tab === 'itinerary') ? 'block' : 'none';
     var sec = document.getElementById('section-' + tab);
     if (sec.dataset.aiLoaded !== 'true') loadAiTab(tab);
 }
@@ -2773,16 +2953,21 @@ async function loadAiTab(tab) {
                     persons: aiTripData.persons,
                     budget: aiTripData.budget,
                     style: aiTripData.style,
-                                        stay: aiTripData.stay
+                    stay: aiTripData.stay,
+                    customNotes: aiTripData.customNotes || ''
                 })
             });
             const data = await resp.json();
             if (data.success) text = data.text;
             else throw new Error(data.message);
         } else {
-            text = await callDirectGroq(`Generate ${tab} plan for travel from ${aiTripData.source} to ${aiTripData.dest} for ${aiTripData.days} days with budget ₹${aiTripData.budget}`, false);
+            const notesPart = aiTripData.customNotes ? ` Custom requirements: ${aiTripData.customNotes}.` : '';
+            text = await callDirectGroq(`Generate ${tab} plan for travel from ${aiTripData.source} to ${aiTripData.dest} starting ${aiTripData.travelDate || 'soon'} for ${aiTripData.days} days with budget ₹${aiTripData.budget}.${notesPart}`, false);
         }
 
+        if (tab === 'itinerary') {
+            _rawItineraryText = text;
+        }
         sec.innerHTML = '<div class="ai-content">' + formatAiText(text) + '</div>';
         sec.dataset.aiLoaded = 'true';
     } catch(e) {
