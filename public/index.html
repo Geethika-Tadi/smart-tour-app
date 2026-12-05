@@ -907,6 +907,50 @@ html.t-light .ts-value.highlight{color:#d78700}
   .overview-date-pill{order:3;align-self:flex-start}
 }
 
+/* ---------- route: never truncate long station names ---------- */
+.overview-route-bar{flex-wrap:wrap}
+.overview-route-title{display:grid;grid-template-columns:minmax(0,1fr) minmax(56px,.45fr) minmax(0,1fr);align-items:center;gap:14px;flex:1 1 560px;font-size:clamp(20px,2.7vw,32px);line-height:1.12}
+.overview-route-title>span:not(.overview-route-arrow){white-space:normal!important;overflow:visible!important;max-width:none!important;overflow-wrap:anywhere}
+#resSource::before,#resDestination::before{display:block;font:800 11px 'Hanken Grotesk',system-ui,sans-serif;letter-spacing:2.5px;color:var(--mu);margin-bottom:4px}
+#resSource::before{content:"FROM"}#resDestination::before{content:"TO"}
+#resDestination{text-align:right}
+.overview-route-arrow{align-self:center;margin-top:14px}
+@media(max-width:700px){.overview-route-title{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:8px;font-size:20px;flex-basis:100%}}
+
+/* ---------- itinerary rows (from markdown tables) ---------- */
+.plan-intro{background:linear-gradient(135deg,rgba(20,184,196,.14),rgba(245,165,36,.08));border:1px solid rgba(111,214,223,.25);border-radius:20px;padding:16px 18px;margin-bottom:18px}
+.plan-intro h3,.plan-intro h4{font:800 clamp(18px,2.2vw,24px)/1.2 'Bricolage Grotesque',sans-serif;color:#fff;margin:0 0 8px}
+.plan-intro .ai-p{margin:4px 0;color:#d5eef0}
+.plan-intro em{color:#ffcd6b}
+.day-date{background:rgba(255,255,255,.08);border:1px solid var(--ln);color:#cfe9ec;font-size:12.5px;font-weight:700;padding:4px 11px;border-radius:99px;white-space:nowrap}
+.day-card-head{row-gap:8px}
+.day-title-text{flex:1 1 100%;order:3}
+.trow{--pc:#8fb8be;display:grid;grid-template-columns:104px 42px minmax(0,1fr);gap:12px;align-items:start;position:relative;padding:13px 14px 13px 18px;margin-bottom:10px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:16px;transition:border-color .2s,transform .2s}
+.trow:hover{border-color:rgba(111,214,223,.4);transform:translateX(3px)}
+.trow::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--pc)}
+.trow.p-morning{--pc:#ffd166}.trow.p-afternoon{--pc:#4fd1de}.trow.p-evening{--pc:#c39bff}.trow.p-night{--pc:#8f9bff}
+.t-time span{display:inline-block;padding:5px 10px;border-radius:99px;font-weight:800;font-size:12.5px;line-height:1.2;color:var(--pc);background:rgba(255,255,255,.06);border:1px solid var(--pc);white-space:nowrap}
+.t-ico{width:42px;height:42px;border-radius:13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);display:grid;place-items:center;font-size:21px}
+.t-act{font:800 16.5px/1.3 'Bricolage Grotesque',sans-serif;color:#fff}
+.t-det{margin-top:5px;color:#b9d6da;font-size:14px;line-height:1.65}
+.t-lab{color:#6fd6df;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.8px}
+.trow.cust{border-color:rgba(255,209,102,.55);background:rgba(255,209,102,.08)}
+.trow .custom-tag-badge{margin-bottom:5px}
+.ai-p{margin:7px 0;color:#d1e8eb;line-height:1.7}
+.ai-hr{border:none;border-top:1px dashed rgba(111,214,223,.25);margin:18px 0}
+/* generic tables (budget, comparison…) */
+.ai-tablewrap{overflow-x:auto;margin:12px 0;border:1px solid var(--ln);border-radius:16px}
+.ai-table{width:100%;border-collapse:collapse;font-size:14px}
+.ai-table th{background:rgba(20,184,196,.18);color:#bff1f5;font-size:12px;letter-spacing:.9px;text-transform:uppercase;text-align:left;padding:11px 14px}
+.ai-table td{padding:11px 14px;border-top:1px solid rgba(255,255,255,.07);color:#d5eef0;vertical-align:top}
+.ai-table td.first{font-weight:700;color:#fff}
+.ai-table tbody tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+@media(max-width:700px){
+  .trow{grid-template-columns:42px minmax(0,1fr);gap:8px 12px;padding:12px 12px 12px 16px}
+  .t-time{grid-column:1/-1}
+  .t-act{font-size:15.5px}
+}
+
     </style>
 </head>
 <body>
@@ -4489,6 +4533,116 @@ applyTheme(saved?saved==='light':pl);
 new MutationObserver(function(){if(document.body.classList.contains('light'))document.body.classList.remove('light')})
  .observe(document.body,{attributes:true,attributeFilter:['class']});
 
+
+
+/* ---- result page: smarter AI-text renderer (handles markdown tables, clean headings, icons) ---- */
+(function(){
+  var _fmt=window.formatAiText;
+  function cl(s){return window.inl(s).replace(/\*\*/g,'').replace(/\s{2,}/g,' ')}
+  function cells(l){l=l.trim();if(l.charAt(0)==='|')l=l.slice(1);if(l.charAt(l.length-1)==='|')l=l.slice(0,-1);return l.split('|').map(function(c){return c.trim()})}
+  function isSep(l){return /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l.trim())}
+  function isRow(l){var t=l.trim();return t.charAt(0)==='|'&&t.indexOf('|',1)>0}
+  function period(t){
+    var m=String(t).match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+    if(!m)return /morning/i.test(t)?'morning':/afternoon/i.test(t)?'afternoon':/evening/i.test(t)?'evening':/night/i.test(t)?'night':'';
+    var h=+m[1],ap=(m[3]||'').toLowerCase();
+    if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0;
+    return h<12?'morning':h<16?'afternoon':h<20?'evening':'night';
+  }
+  var EMO=[[/train|rail|express|irctc|\bstation\b/,'\u{1F686}'],[/\bbus\b|tsrtc|ksrtc|volvo/,'\u{1F68C}'],[/flight|airport/,'\u2708\uFE0F'],
+    [/check-?in|hotel|guest ?house|resort|lodge|homestay|\bstay\b/,'\u{1F3E8}'],[/breakfast|lunch|dinner|snack|meal|thali|caf\u00E9|cafe|restaurant|\bfood\b|\beat\b/,'\u{1F37D}\uFE0F'],
+    [/temple|darshan|mandir|church|mosque|basilica|shrine|puja|ashram/,'\u{1F6D5}'],[/beach|\bsea\b|coast/,'\u{1F3D6}\uFE0F'],[/fort|palace|museum|monument|heritage|gallery/,'\u{1F3DB}\uFE0F'],
+    [/falls|waterfall|lake|river|cruise|boat|dam/,'\u{1F30A}'],[/hill|trek|mountain|view ?point|sunrise|sunset|garden|park/,'\u26F0\uFE0F'],[/shop|market|bazaar|souvenir/,'\u{1F6CD}\uFE0F'],
+    [/cab|taxi|\bauto\b|transfer|drive|jeep|scooter/,'\u{1F695}'],[/walk|stroll|explore|sightseeing/,'\u{1F6B6}'],[/rest|relax|sleep|freshen|leisure/,'\u{1F60C}'],[/depart|return|back|checkout|check-out/,'\u{1F9F3}']];
+  var DEP=EMO.length-1;
+  function emo(title,det){
+    var t=String(title).toLowerCase(),d=String(det||'').toLowerCase(),i;
+    for(i=0;i<DEP;i++)if(EMO[i][0].test(t))return EMO[i][1];
+    for(i=0;i<DEP;i++)if(EMO[i][0].test(d))return EMO[i][1];
+    return EMO[DEP][0].test(t)?EMO[DEP][1]:'\u{1F4CD}';
+  }
+  var plain=/^(details|notes?|tips?|details? ?& ?tips?|description|activity|what)$/i;
+
+  window.formatAiText=function(text,kw){
+    try{
+      var lines=String(text||'').replace(/\r/g,'').split('\n');
+      var DAY=/^(?:\u{1F4C5}|\u{1F5D3}\uFE0F?)?\s*(day\s*\d+)\s*[:\-\u2013\u2014]*\s*(.*)$/iu;
+      var hasDay=lines.some(function(l){return DAY.test(l.replace(/^#+\s*/,'').replace(/\*\*/g,'').trim())});
+      var out='',inList=false,inDay=false,inDiff=false,intro=hasDay;
+      if(intro)out='<div class="plan-intro">';
+      function cList(){if(inList){out+='</ul>';inList=false}}
+      function cDiff(){if(inDiff){out+='</div>';inDiff=false}}
+      function cDay(){cList();cDiff();if(inDay){out+='</div>';inDay=false}}
+      for(var i=0;i<lines.length;i++){
+        var line=lines[i].trim();
+        if(!line){cList();continue}
+        /* ---- markdown table ---- */
+        if(isRow(line)){
+          var block=[];while(i<lines.length&&isRow(lines[i])){block.push(lines[i]);i++}i--;
+          cList();
+          var head=null,body=block;
+          if(block.length>1&&isSep(block[1])){head=cells(block[0]);body=block.slice(2)}
+          else body=block.filter(function(r){return !isSep(r)});
+          var timeMode=head?/time|when|slot|hour/i.test(head[0]):/^\s*\**\s*\d{1,2}[:.]\d{2}/.test(cells(body[0]||'')[0]||'');
+          if(timeMode){
+            body.forEach(function(r){
+              var c=cells(r);if(!c.join('').trim())return;
+              var t=c[0].replace(/\*\*/g,''),act=c[1]||'',rest=[];
+              for(var k=2;k<c.length;k++)if(c[k]){var lab=head&&head[k]&&!plain.test(head[k].replace(/\*\*/g,'').trim())?'<b class="t-lab">'+cl(head[k])+'</b> ':'';rest.push(lab+cl(c[k]))}
+              var all=c.join(' '),pr=period(t),cust=window.isLineCustomized&&window.isLineCustomized(all,kw);
+              out+='<div class="trow'+(pr?' p-'+pr:'')+(cust?' cust':'')+'"><div class="t-time"><span>'+(t?window.esc(t.replace(/\s*[-\u2013\u2014]\s*/g,' \u2013 ')):'\u2014')+'</span></div>'
+                +'<div class="t-ico">'+emo(act,c.slice(2).join(' '))+'</div><div class="t-body">'+(cust?'<span class="custom-tag-badge">\u2605 Customized</span>':'')
+                +'<div class="t-act">'+cl(act||t)+'</div>'+(rest.length?'<div class="t-det">'+rest.join('<br>')+'</div>':'')+'</div></div>';
+            });
+          }else{
+            out+='<div class="ai-tablewrap"><table class="ai-table">'+(head?'<thead><tr>'+head.map(function(h){return '<th>'+cl(h)+'</th>'}).join('')+'</tr></thead>':'')
+              +'<tbody>'+body.map(function(r){return '<tr>'+cells(r).map(function(x,ix){return '<td'+(ix===0?' class="first"':'')+'>'+cl(x)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>';
+          }
+          continue;
+        }
+        var ch=line.replace(/^#+\s*/,'').replace(/\*\*/g,'').trim();
+        /* ---- what changed ---- */
+        if(/^(?:\u{1F504}\s*)?what changed/iu.test(ch)){cList();cDay();cDiff();out+='<div class="replan-diff-card"><h4 style="margin-top:0;color:#00c4a7;">\u{1F504} What Changed</h4>';inDiff=true;continue}
+        /* ---- day header ---- */
+        var dm=ch.match(DAY);
+        if(dm){
+          cList();cDiff();cDay();
+          if(intro){out+='</div>';intro=false}
+          var rest=(dm[2]||'').trim(),date='',title=rest;
+          var dd=rest.match(/^\(([^)]+)\)\s*[:\-\u2013\u2014]*\s*(.*)$/);
+          if(dd){date=dd[1];title=dd[2]}
+          out+='<div class="day-block"><div class="day-card-head"><span class="day-num-pill">'+window.esc(dm[1].toUpperCase())+'</span>'
+            +(date?'<span class="day-date">\u{1F4C5} '+window.esc(date)+'</span>':'')
+            +'<span class="day-title-text">'+window.esc((title||'Day itinerary').replace(/\*+/g,''))+'</span></div>';
+          inDay=true;continue;
+        }
+        if(/^#{1,3}\s/.test(line)){
+          cList();cDiff();
+          if(inDay&&!/^(morning|afternoon|evening|night)/i.test(ch)){out+='</div>';inDay=false}
+          var lv=line.match(/^#+/)[0].length;out+='<h'+(lv===1?3:4)+'>'+cl(line.replace(/^#+\s*/,''))+'</h'+(lv===1?3:4)+'>';continue;
+        }
+        if(/^\*\*.*\*\*$/.test(line)){cList();out+='<h4>'+cl(line.replace(/\*\*/g,''))+'</h4>';continue}
+        if(/^[-\u2022*]\s/.test(line)){
+          var it=line.replace(/^[-\u2022*]\s/,'');
+          if(window.isLineCustomized(it,kw)){cList();out+='<div class="custom-highlight-item"><span class="custom-tag-badge">\u2605 Customized</span>'+window.decorateLineHtml(it)+'</div>';continue}
+          if(!inList){out+='<ul>';inList=true}out+='<li>'+window.decorateLineHtml(it).replace(/\*\*/g,'')+'</li>';continue;
+        }
+        if(/^\d+\.\s/.test(line)){
+          cList();var nt=line.replace(/^\d+\.\s/,'');
+          if(window.isLineCustomized(nt,kw)){out+='<div class="custom-highlight-item"><span class="custom-tag-badge">\u2605 Customized</span>'+window.decorateLineHtml(nt)+'</div>';continue}
+          out+='<p class="ai-p">\u2022 '+window.decorateLineHtml(nt).replace(/\*\*/g,'')+'</p>';continue;
+        }
+        if(/^(\u{1F4A1}|tip:|note:|pro tip:)/iu.test(line)){cList();out+='<div class="tip-box">'+cl(line)+'</div>';continue}
+        if(/^---+$/.test(line)){cList();cDiff();cDay();out+='<hr class="ai-hr">';continue}
+        cList();
+        if(window.isLineCustomized(line,kw)){out+='<div class="custom-highlight-item"><span class="custom-tag-badge">\u2605 Customized</span>'+window.decorateLineHtml(line)+'</div>';continue}
+        out+='<p class="ai-p">'+window.decorateLineHtml(line).replace(/\*\*/g,'')+'</p>';
+      }
+      cList();cDiff();cDay();if(intro)out+='</div>';
+      return out;
+    }catch(e){return _fmt.apply(this,arguments)}
+  };
+})();
 
 /* ---- result page: money-split bar on the summary card ---- */
 function num(t){var m=String(t||'').match(/([\d][\d,]*)/);return m?(parseInt(m[1].replace(/,/g,''),10)||0):0}
