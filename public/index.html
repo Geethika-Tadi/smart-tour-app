@@ -951,6 +951,88 @@ html.t-light .ts-value.highlight{color:#d78700}
   .t-act{font-size:15.5px}
 }
 
+/* =====================================================================
+   RESULT PAGE v3 — single wide column (no empty side), summary as a dashboard strip
+   ===================================================================== */
+#resultPage>.result-banner,#resultPage>.trip-overview-card,#resultPage>.res-grid{max-width:1100px}
+.res-grid{display:flex!important;flex-direction:column;gap:22px;align-items:stretch}
+.res-side{order:-1;position:static!important;max-height:none!important;overflow:visible!important;width:100%}
+.res-main{width:100%;max-width:100%}
+.res-side .trip-summary-wrap{margin:0}
+.ts-body-pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ts-kpi-grid,.ts-insights-grid{display:contents}
+.ts-body-pad .ts-kpi-card.emerald{order:1;grid-column:span 1;display:flex;flex-direction:column;justify-content:center}
+.ts-body-pad .bb{order:2;grid-column:span 3}
+.ts-body-pad .ts-kpi-card.blue{order:3}.ts-body-pad .ts-kpi-card.teal{order:4}.ts-body-pad .ts-kpi-card.amber{order:5}
+.ts-body-pad .ts-balance-banner{order:6;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px}
+.ts-insights-grid>:nth-child(1){order:7}.ts-insights-grid>:nth-child(2){order:8}.ts-insights-grid>:nth-child(3){order:9;grid-column:span 2}
+.ts-insights-grid>:nth-child(1),.ts-insights-grid>:nth-child(2){grid-column:span 1}
+.ts-balance-val{font-size:14px}
+@media(max-width:1020px){
+  .ts-body-pad{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ts-body-pad .ts-kpi-card.emerald{grid-column:span 2}
+  .ts-body-pad .bb{grid-column:span 2}
+  .ts-insights-grid>:nth-child(3){grid-column:span 2}
+  .ts-body-pad .ts-balance-banner{grid-column:span 2}
+}
+@media(max-width:560px){
+  .ts-body-pad{grid-template-columns:1fr}
+  .ts-body-pad>*,.ts-kpi-grid>*,.ts-insights-grid>*{grid-column:auto!important}
+}
+.res-main .result-tabs{top:10px}
+
+/* ---------- Customize panel: impossible to miss ---------- */
+#replanPanelWrap{position:relative;border:1.5px solid rgba(245,165,36,.7)!important;border-radius:22px!important;padding:16px 18px!important;margin-bottom:20px!important;
+  background:linear-gradient(135deg,rgba(245,165,36,.20),rgba(20,184,196,.14))!important;
+  box-shadow:0 0 0 4px rgba(245,165,36,.07),0 20px 40px -24px rgba(245,165,36,.7)}
+#replanPanelWrap.ping,#replanPanelWrap:not([open]){animation:rpGlow 2.8s ease-in-out infinite}
+@keyframes rpGlow{0%,100%{box-shadow:0 0 0 4px rgba(245,165,36,.07),0 20px 40px -24px rgba(245,165,36,.7)}50%{box-shadow:0 0 0 8px rgba(245,165,36,.16),0 20px 44px -22px rgba(245,165,36,.95)}}
+#replanPanelWrap>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;margin:0!important;font-size:inherit;color:inherit}
+#replanPanelWrap>summary::after{display:none!important}
+#replanPanelWrap>summary::-webkit-details-marker{display:none}
+#replanPanelWrap[open]>summary{margin-bottom:14px!important;padding-bottom:12px;border-bottom:1px dashed rgba(245,165,36,.4)}
+.rp-ic{width:46px;height:46px;flex:none;border-radius:15px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,#f5a524,#ffc24f);box-shadow:0 10px 22px -10px rgba(245,165,36,.9)}
+.rp-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rp-tx b{font:800 clamp(17px,2vw,21px)/1.15 'Bricolage Grotesque',sans-serif;color:#fff}
+.rp-tx small{color:#d3e9ec;font-size:13.5px;line-height:1.45}
+.rp-btn{flex:none;background:linear-gradient(135deg,#f5a524,#ffc24f);color:#2b1c00;font-weight:800;font-size:14px;padding:11px 20px;border-radius:99px;box-shadow:0 10px 22px -12px rgba(245,165,36,.9);white-space:nowrap}
+.rp-btn .c{display:none}#replanPanelWrap[open] .rp-btn .o{display:none}#replanPanelWrap[open] .rp-btn .c{display:inline}
+.rp-btn .o::after{content:" \25BE"}
+#replanPanelWrap>div:first-of-type>div:first-child{display:none}
+#replanPanelWrap textarea{background:rgba(0,0,0,.28)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:14px!important;padding:12px 14px!important}
+#replanBtn{background:linear-gradient(135deg,#f5a524,#ffc24f)!important;color:#2b1c00!important;border-radius:99px!important;padding:12px 22px!important;font-weight:800!important}
+@media(max-width:620px){
+  #replanPanelWrap>summary{flex-wrap:wrap}
+  .rp-btn{width:100%;text-align:center}
+}
+/* floating shortcut */
+#replanFab{position:fixed;z-index:8800;right:clamp(14px,3vw,34px);bottom:clamp(18px,3vw,32px);display:none;align-items:center;gap:8px;border:0;cursor:pointer;
+  background:linear-gradient(135deg,#f5a524,#ffc24f);color:#2b1c00;font:800 15px 'Hanken Grotesk',system-ui,sans-serif;padding:14px 22px;border-radius:99px;
+  box-shadow:0 18px 36px -12px rgba(245,165,36,.85),0 0 0 4px rgba(245,165,36,.18);animation:fabIn .35s ease}
+#replanFab:hover{transform:translateY(-3px)}
+@keyframes fabIn{from{opacity:0;transform:translateY(16px)}}
+@media(max-width:899px){#replanFab{bottom:calc(84px + env(safe-area-inset-bottom,0px));right:12px;padding:12px 18px;font-size:14px}}
+/* bottom CTA (visible on the Day Plan tab) */
+.cust-cta{display:none;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:20px;padding:18px 20px;border-radius:22px;
+  background:linear-gradient(135deg,rgba(245,165,36,.2),rgba(20,184,196,.14));border:1.5px dashed rgba(245,165,36,.65)}
+#section-itinerary.open~.cust-cta{display:flex}
+.cust-cta b{display:block;font:800 19px 'Bricolage Grotesque',sans-serif;color:#fff}
+.cust-cta span{color:#cfe6e9;font-size:14px}
+.cust-cta button{background:linear-gradient(135deg,#f5a524,#ffc24f);color:#2b1c00;font:800 15px 'Hanken Grotesk',system-ui,sans-serif;border:0;border-radius:99px;padding:13px 24px;cursor:pointer;box-shadow:0 12px 24px -12px rgba(245,165,36,.9)}
+
+/* ---------- Morning / Afternoon divider ---------- */
+.period-head{--pc:#8fb8be;display:flex;align-items:center;gap:12px;margin:18px 0 10px;color:var(--pc);font:800 14px 'Hanken Grotesk',system-ui,sans-serif;letter-spacing:1.2px;text-transform:uppercase}
+.period-head.p-morning{--pc:#ffd166}.period-head.p-afternoon{--pc:#4fd1de}.period-head.p-evening{--pc:#c39bff}.period-head.p-night{--pc:#8f9bff}
+.period-head small{color:#b9d6da;font-weight:600;letter-spacing:.4px;text-transform:none;font-size:13px}
+.period-head::after{content:"";flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--pc),transparent)}
+.tip-box{background:rgba(20,184,196,.1);border:1px solid rgba(111,214,223,.3);border-left:4px solid #14b8c4;border-radius:14px;padding:12px 15px;margin:12px 0;color:#d5eef0}
+.tip-box b{color:#8fe3ea}
+.plan-intro ul{padding:0;margin:6px 0 4px}
+.plan-intro li{list-style:none;padding:7px 0 7px 18px;position:relative;color:#d5eef0;border-bottom:1px dashed rgba(255,255,255,.08)}
+.plan-intro li::before{content:"";position:absolute;left:2px;top:15px;width:7px;height:7px;border-radius:50%;background:#f5a524}
+.plan-intro li:last-child{border-bottom:0}
+html.t-light #replanFab,html.t-light .rp-btn,html.t-light #replanBtn,html.t-light .cust-cta button{filter:none}
+
     </style>
 </head>
 <body>
@@ -1411,7 +1493,7 @@ html.t-light .ts-value.highlight{color:#d78700}
         </div>
         <div style="background:rgba(255,255,255,0.06);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.14);border-radius:20px;padding:22px;margin-top:12px;">
             <details id="replanPanelWrap" style="background:rgba(18,164,178,0.09);border:1px solid rgba(111,214,223,0.28);border-radius:16px;padding:16px;margin-bottom:18px;">
-                <summary>🔄 Customize or replan your schedule</summary>
+                <summary><span class="rp-ic">✨</span><span class="rp-tx"><b>Customize your AI plan</b><small>Fixed darshan slot? Missed a spot? Want a place first? Tell us &mdash; we will replan your schedule.</small></span><span class="rp-btn"><i class="o">Customize</i><i class="c">Close</i></span></summary>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
                     <div style="font-size:13.5px;font-weight:800;color:#6fd6df;display:flex;align-items:center;gap:6px;">
                         🔄 Customize or Replan Your Schedule
@@ -1443,6 +1525,7 @@ html.t-light .ts-value.highlight{color:#d78700}
             <div class="result-section" id="section-transport"></div>
             <div class="result-section" id="section-food"></div>
             <div class="result-section" id="section-budget"></div>
+            <div class="cust-cta"><div><b>Want changes to this plan?</b><span>Set a fixed darshan time, reorder places or replan after a delay.</span></div><button type="button" onclick="openReplan()">✨ Customize this plan</button></div>
         </div>
     </div>
     </div>
@@ -4503,6 +4586,26 @@ window.showPage=function(id){
   window.scrollTo(0,0);
 };
 
+
+/* ---- customize-plan shortcuts ---- */
+window.openReplan=function(){
+  try{if(typeof switchAiTab==='function')switchAiTab('itinerary')}catch(e){}
+  var d=document.getElementById('replanPanelWrap');if(!d)return;
+  d.open=true;
+  d.scrollIntoView({behavior:'smooth',block:'center'});
+  setTimeout(function(){var t=document.getElementById('replanInput');if(t)t.focus({preventScroll:true})},450);
+  d.classList.remove('ping');void d.offsetWidth;d.classList.add('ping');
+};
+var rf=document.createElement('button');rf.id='replanFab';rf.type='button';
+rf.innerHTML='<span>\u2728</span> Customize plan';rf.onclick=window.openReplan;rf.style.display='none';
+document.body.appendChild(rf);
+var _vis=false,_inView=false;
+function syncFab(){rf.style.display=(_vis&&!_inView)?'flex':'none'}
+var panel=document.getElementById('replanPanelWrap');
+if(panel&&'IntersectionObserver' in window){new IntersectionObserver(function(en){_inView=en[0].isIntersecting;syncFab()},{threshold:.4}).observe(panel)}
+var _show2=window.showPage;
+window.showPage=function(id){_show2.apply(this,arguments);_vis=(id==='resultPage');syncFab()};
+
 /* ---- greeting / sidebar name ---- */
 function greet(){
   if(typeof currentUser==='undefined'||!currentUser)return;
@@ -4537,6 +4640,8 @@ new MutationObserver(function(){if(document.body.classList.contains('light'))doc
 
 /* ---- result page: smarter AI-text renderer (handles markdown tables, clean headings, icons) ---- */
 (function(){
+  var _inl=window.inl;
+  window.inl=function(s){return _inl(s).replace(/(^|[\s(~])((?:Rs\.?|INR)\s?\d[\d,]*(?:\.\d+)?(?:\s?[kK])?)/g,'$1<span class="cost-badge">$2</span>')};
   var _fmt=window.formatAiText;
   function cl(s){return window.inl(s).replace(/\*\*/g,'').replace(/\s{2,}/g,' ')}
   function cells(l){l=l.trim();if(l.charAt(0)==='|')l=l.slice(1);if(l.charAt(l.length-1)==='|')l=l.slice(0,-1);return l.split('|').map(function(c){return c.trim()})}
@@ -4550,7 +4655,7 @@ new MutationObserver(function(){if(document.body.classList.contains('light'))doc
     return h<12?'morning':h<16?'afternoon':h<20?'evening':'night';
   }
   var EMO=[[/train|rail|express|irctc|\bstation\b/,'\u{1F686}'],[/\bbus\b|tsrtc|ksrtc|volvo/,'\u{1F68C}'],[/flight|airport/,'\u2708\uFE0F'],
-    [/check-?in|hotel|guest ?house|resort|lodge|homestay|\bstay\b/,'\u{1F3E8}'],[/breakfast|lunch|dinner|snack|meal|thali|caf\u00E9|cafe|restaurant|\bfood\b|\beat\b/,'\u{1F37D}\uFE0F'],
+    [/breakfast|lunch|dinner|snack|meal|thali|caf\u00E9|cafe|restaurant|\bfood\b|\beat\b/,'\u{1F37D}\uFE0F'],[/check-?in|hotel|guest ?house|resort|lodge|homestay|\bstay\b/,'\u{1F3E8}'],
     [/temple|darshan|mandir|church|mosque|basilica|shrine|puja|ashram/,'\u{1F6D5}'],[/beach|\bsea\b|coast/,'\u{1F3D6}\uFE0F'],[/fort|palace|museum|monument|heritage|gallery/,'\u{1F3DB}\uFE0F'],
     [/falls|waterfall|lake|river|cruise|boat|dam/,'\u{1F30A}'],[/hill|trek|mountain|view ?point|sunrise|sunset|garden|park/,'\u26F0\uFE0F'],[/shop|market|bazaar|souvenir/,'\u{1F6CD}\uFE0F'],
     [/cab|taxi|\bauto\b|transfer|drive|jeep|scooter/,'\u{1F695}'],[/walk|stroll|explore|sightseeing/,'\u{1F6B6}'],[/rest|relax|sleep|freshen|leisure/,'\u{1F60C}'],[/depart|return|back|checkout|check-out/,'\u{1F9F3}']];
@@ -4561,11 +4666,26 @@ new MutationObserver(function(){if(document.body.classList.contains('light'))doc
     for(i=0;i<DEP;i++)if(EMO[i][0].test(d))return EMO[i][1];
     return EMO[DEP][0].test(t)?EMO[DEP][1]:'\u{1F4CD}';
   }
+
+  var TIMED=/^((?:\d{1,2}:\d{2}\s*(?:am|pm)?|\d{1,2}\s*(?:am|pm))(?:\s*(?:-|\u2013|\u2014|to)\s*(?:\d{1,2}:\d{2}\s*(?:am|pm)?|\d{1,2}\s*(?:am|pm)))?|(?:morning|afternoon|evening|night)(?:\s*\([^)]*\))?)\s*[:\u2013\u2014-]\s+(.+)$/i;
+  var PERIOD_ICO={morning:'\u{1F305}',afternoon:'\u2600\uFE0F',evening:'\u{1F306}',night:'\u{1F319}'};
+  function splitTitle(s){
+    s=s.trim();var m=s.match(/^(.{6,80}?[.!?])(?:\s+|$)(.*)$/);
+    if(m&&m[1].length<=72)return[m[1].replace(/[.!?]+$/,''),m[2]];
+    var best=-1,seps=[' (',', ',' at ',' like ',' for ',' with ',' near ',': ',' to ',' in ',' by '];
+    seps.forEach(function(x){var ix=s.indexOf(x);if(ix>=14&&ix<=70&&(best<0||ix<best))best=ix});
+    if(best>0)return[s.slice(0,best),s.slice(best).replace(/^[,:;\s]+/,'')];
+    return[s,''];
+  }
   var plain=/^(details|notes?|tips?|details? ?& ?tips?|description|activity|what)$/i;
 
   window.formatAiText=function(text,kw){
     try{
-      var lines=String(text||'').replace(/\r/g,'').split('\n');
+      var src0=String(text||'').replace(/\r/g,'')
+        .replace(/\$\s*\\(?:long)?rightarrow\s*\$/g,'\u2192').replace(/\$\s*\\to\s*\$/g,'\u2192').replace(/\$\s*\\leftarrow\s*\$/g,'\u2190')
+        .replace(/\$\s*\\approx\s*\$/g,'\u2248').replace(/\$\s*\\times\s*\$/g,'\u00D7')
+        .replace(/\\(?:long)?rightarrow/g,'\u2192').replace(/\\approx/g,'\u2248').replace(/\\times/g,'\u00D7').replace(/\\%/g,'%');
+      var lines=src0.split('\n');
       var DAY=/^(?:\u{1F4C5}|\u{1F5D3}\uFE0F?)?\s*(day\s*\d+)\s*[:\-\u2013\u2014]*\s*(.*)$/iu;
       var hasDay=lines.some(function(l){return DAY.test(l.replace(/^#+\s*/,'').replace(/\*\*/g,'').trim())});
       var out='',inList=false,inDay=false,inDiff=false,intro=hasDay;
@@ -4601,6 +4721,31 @@ new MutationObserver(function(){if(document.body.classList.contains('light'))doc
           continue;
         }
         var ch=line.replace(/^#+\s*/,'').replace(/\*\*/g,'').trim();
+
+        /* ---- greeting / preamble ---- */
+        if(i<4&&/^(hello|hi|hey|namaste|greetings|sure|certainly|of course)\b/i.test(ch))continue;
+        var bl=line.replace(/^[-\u2022*]\s+/,'').replace(/^\d+\.\s+/,'');
+        var bc=bl.replace(/^#+\s*/,'').replace(/\*\*/g,'').trim();
+        /* ---- Morning / Afternoon (time range) divider ---- */
+        var pmh=bc.match(/^(morning|afternoon|evening|night)\b\s*(?:\(([^)]*)\))?\s*:?\s*$/i);
+        if(pmh&&!/^#{1,3}\s*day/i.test(line)){
+          cList();var pk=pmh[1].toLowerCase();
+          out+='<div class="period-head p-'+pk+'"><span>'+PERIOD_ICO[pk]+' '+pk.charAt(0).toUpperCase()+pk.slice(1)+'</span>'+(pmh[2]?'<small>'+window.esc(pmh[2].replace(/\s*[-\u2013\u2014]\s*/g,' \u2013 '))+'</small>':'')+'</div>';
+          continue;
+        }
+        /* ---- "09:30 AM: Do something." -> timeline row ---- */
+        var tm=inDay&&bl.replace(/\*\*/g,'').match(TIMED);
+        if(tm){
+          cList();
+          var tt=tm[1],body0=tm[2],sp=splitTitle(body0),pr2=period(tt),cust2=window.isLineCustomized&&window.isLineCustomized(body0,kw);
+          out+='<div class="trow'+(pr2?' p-'+pr2:'')+(cust2?' cust':'')+'"><div class="t-time"><span>'+window.esc(tt.replace(/\s*(?:-|\u2013|\u2014|to)\s*/gi,' \u2013 '))+'</span></div>'
+            +'<div class="t-ico">'+emo(sp[0],sp[1])+'</div><div class="t-body">'+(cust2?'<span class="custom-tag-badge">\u2605 Customized</span>':'')
+            +'<div class="t-act">'+cl(sp[0])+'</div>'+(sp[1]?'<div class="t-det">'+cl(sp[1])+'</div>':'')+'</div></div>';
+          continue;
+        }
+        /* ---- Note: / Tip: ---- */
+        var nm=bc.match(/^(note|tip|pro tip|important|remember|reminder|warning)\s*:\s*(.+)$/i);
+        if(nm){cList();out+='<div class="tip-box"><b>'+(/warn|import/i.test(nm[1])?'\u26A0\uFE0F ':'\u{1F4A1} ')+window.esc(nm[1].charAt(0).toUpperCase()+nm[1].slice(1).toLowerCase())+':</b> '+cl(nm[2])+'</div>';continue}
         /* ---- what changed ---- */
         if(/^(?:\u{1F504}\s*)?what changed/iu.test(ch)){cList();cDay();cDiff();out+='<div class="replan-diff-card"><h4 style="margin-top:0;color:#00c4a7;">\u{1F504} What Changed</h4>';inDiff=true;continue}
         /* ---- day header ---- */
@@ -4611,9 +4756,11 @@ new MutationObserver(function(){if(document.body.classList.contains('light'))doc
           var rest=(dm[2]||'').trim(),date='',title=rest;
           var dd=rest.match(/^\(([^)]+)\)\s*[:\-\u2013\u2014]*\s*(.*)$/);
           if(dd){date=dd[1];title=dd[2]}
+          title=(title||'').replace(/\*+/g,'').trim();
+          if(!title&&date){title=date;date=''}
           out+='<div class="day-block"><div class="day-card-head"><span class="day-num-pill">'+window.esc(dm[1].toUpperCase())+'</span>'
             +(date?'<span class="day-date">\u{1F4C5} '+window.esc(date)+'</span>':'')
-            +'<span class="day-title-text">'+window.esc((title||'Day itinerary').replace(/\*+/g,''))+'</span></div>';
+            +'<span class="day-title-text">'+window.esc(title||'Your day plan')+'</span></div>';
           inDay=true;continue;
         }
         if(/^#{1,3}\s/.test(line)){
