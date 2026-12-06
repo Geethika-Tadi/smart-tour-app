@@ -167,7 +167,7 @@
         .overview-route-title { font-family: 'Bricolage Grotesque', sans-serif; font-size: 22px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .overview-route-arrow { color: #00c4a7; font-size: 18px; }
         .overview-date-pill { background: rgba(0,196,167,0.14); border: 1px solid rgba(0,196,167,0.38); color: #00c4a7; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
-        .overview-stats-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+        .overview-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
         .overview-stat-tile { background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 10px 12px; }
         .overview-stat-label { color: #7ab8d4; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; margin-bottom: 4px; }
         .overview-stat-val { color: #fff; font-size: 13.5px; font-weight: 700; word-break: break-word; }
@@ -1506,6 +1506,10 @@ html.t-light #replanFab,html.t-light .rp-btn,html.t-light #replanBtn,html.t-ligh
             <div class="overview-stat-tile">
                 <div class="overview-stat-label">🏨 Stay</div>
                 <div class="overview-stat-val" id="resStay">—</div>
+            </div>
+            <div class="overview-stat-tile">
+                <div class="overview-stat-label">🚆 Transit</div>
+                <div class="overview-stat-val" id="resTransitSummary" style="font-size:12.5px;">—</div>
             </div>
         </div>
     </div>
@@ -3993,7 +3997,8 @@ var _activeTripId = null;
 function renderLiveTripSpendBar() {
     var wrap = document.getElementById('liveTripSpendWrap');
     if (!wrap) return;
-    var totalSpent = (expenses || []).reduce(function(s, e) { return s + (Number(e.amount) || 0); }, 0);
+    var activeList = (typeof getActiveTripExpenses === 'function') ? getActiveTripExpenses() : (expenses || []);
+    var totalSpent = activeList.reduce(function(s, e) { return s + (Number(e.amount) || 0); }, 0);
     var availBudget = parseInt((aiTripData && (aiTripData.budget || aiTripData.totalBudget)) || 0, 10);
     if (!availBudget && totalSpent === 0) {
         wrap.innerHTML = '';
@@ -4012,6 +4017,30 @@ function renderLiveTripSpendBar() {
         + '<div class="spend-sync-track"><div class="spend-sync-fill" style="width:' + pct + '%;' + (over ? 'background:#ff6b6b;' : '') + '"></div></div>'
         + '<div style="font-size:11px;color:#7ab8d4;">' + (over ? ('⚠️ Exceeded trip budget by ₹' + (totalSpent - availBudget).toLocaleString()) : (availBudget > 0 ? ('Remaining for trip: ₹' + Math.max(0, availBudget - totalSpent).toLocaleString()) : 'Track meals, cabs & tickets as you travel')) + '</div>'
         + '</div>';
+}
+
+function formatOverviewTransit(outName, retName) {
+    if (!outName || outName === 'Own arrangement') return 'Own arrangement';
+    if (retName && retName !== outName) {
+        return 'Going: ' + outName + ' · Return: ' + retName;
+    }
+    return outName + ' (Both Ways)';
+}
+
+function syncResultLanguagePills(lang) {
+    var target = lang || 'English';
+    var matched = false;
+    document.querySelectorAll('.lang-pills-row .lang-pill[data-lang]').forEach(function(btn) {
+        var isMatch = (btn.getAttribute('data-lang') || '').toLowerCase() === target.toLowerCase();
+        btn.classList.toggle('active', isMatch);
+        if (isMatch) matched = true;
+    });
+    var statusEl = document.getElementById('translateStatusMsg');
+    if (statusEl) statusEl.innerText = target === 'English' ? '' : ('Showing in ' + target);
+    var customBtn = document.getElementById('customLangToggleBtn');
+    if (customBtn && !matched && target !== 'English') {
+        customBtn.classList.add('active');
+    }
 }
 
 async function generateFullPlan(remainingBudget) {
@@ -4073,6 +4102,8 @@ async function generateFullPlan(remainingBudget) {
     document.getElementById("resStyle").innerText       = styleLabels[t.style] || t.style;
     document.getElementById("resStay").innerText        = t.stay === 'relative' ? "🏠 Relative's House (Free)" : "🏨 Hotel";
     document.getElementById("resStay").style.color      = t.stay === 'relative' ? "#00c4a7" : "#fff";
+    var trEl = document.getElementById("resTransitSummary");
+    if (trEl) trEl.innerText = formatOverviewTransit(outName, retName);
 
     ['itinerary','hotels','transport','food','budget'].forEach(function(tab) {
         var sec = document.getElementById('section-' + tab);
@@ -4521,6 +4552,15 @@ async function fetchWeatherAI(){
 // EXPENSE TRACKER WITH BACKEND SYNC
 var expenses = JSON.parse(localStorage.getItem('st_expenses') || '[]');
 
+function getActiveTripExpenses() {
+    if (!Array.isArray(expenses)) return [];
+    if (_activeTripId) {
+        var matched = expenses.filter(function(e) { return e.tripId && String(e.tripId) === String(_activeTripId); });
+        if (matched.length > 0) return matched;
+    }
+    return expenses;
+}
+
 async function addExpense() {
     var name = document.getElementById('expName').value.trim();
     var amt = parseFloat(document.getElementById('expAmount').value);
@@ -4532,13 +4572,23 @@ async function addExpense() {
         return;
     }
 
-    const expObj = { id: Date.now(), name, amount: amt, category: cat, person: who };
+    var localId = 'exp_' + Date.now();
+    var expObj = {
+        id: localId,
+        name: name,
+        amount: amt,
+        category: cat,
+        person: who,
+        tripId: _activeTripId || null,
+        guestId: currentUser && currentUser.email ? currentUser.email : 'guest'
+    };
     expenses.push(expObj);
     localStorage.setItem('st_expenses', JSON.stringify(expenses));
 
-    if (isBackendConnected) {
+    var isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+    if (isHttp || isBackendConnected) {
         try {
-            await fetch(`${API_BASE}/expenses`, {
+            var resp = await fetch(`${API_BASE}/expenses`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -4546,61 +4596,73 @@ async function addExpense() {
                 },
                 body: JSON.stringify(expObj)
             });
+            var resData = await resp.json();
+            if (resData && resData.success && resData.data && resData.data._id) {
+                expObj._id = resData.data._id;
+                localStorage.setItem('st_expenses', JSON.stringify(expenses));
+            }
         } catch(e) {}
     }
 
     document.getElementById('expName').value = '';
     document.getElementById('expAmount').value = '';
     updateExpenseUI();
-    renderLiveTripSpendBar();
     showToast('Expense Added!');
 }
 
 async function deleteExpense(id) {
-    expenses = expenses.filter(e => e.id !== id && e._id !== id);
+    var targetId = String(id);
+    expenses = expenses.filter(function(e) {
+        return String(e.id || '') !== targetId && String(e._id || '') !== targetId;
+    });
     localStorage.setItem('st_expenses', JSON.stringify(expenses));
 
-    if (isBackendConnected) {
+    var isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+    if (isHttp || isBackendConnected) {
         try {
-            await fetch(`${API_BASE}/expenses/${id}`, {
+            var guestQ = currentUser && currentUser.email ? ('?guestId=' + encodeURIComponent(currentUser.email)) : '';
+            await fetch(`${API_BASE}/expenses/${encodeURIComponent(targetId)}${guestQ}`, {
                 method: 'DELETE',
                 headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
             });
         } catch(e) {}
     }
     updateExpenseUI();
-    renderLiveTripSpendBar();
 }
 
 function updateExpenseUI() {
-    var total = expenses.reduce((s, e) => s + e.amount, 0);
-    var budget = aiTripData && aiTripData.budget ? parseInt(aiTripData.budget) : 0;
+    var list = getActiveTripExpenses();
+    var total = list.reduce(function(s, e) { return s + (Number(e.amount) || 0); }, 0);
+    var budget = aiTripData && (aiTripData.budget || aiTripData.totalBudget) ? parseInt(aiTripData.budget || aiTripData.totalBudget, 10) : 0;
     var left = budget - total;
 
     document.getElementById('expTotal').innerText = '₹' + total.toLocaleString();
     document.getElementById('expLeft').innerText = '₹' + Math.max(0, left).toLocaleString();
-    document.getElementById('expCount').innerText = expenses.length;
+    document.getElementById('expCount').innerText = list.length;
     document.getElementById('expLeft').style.color = left < 0 ? '#ff6b6b' : '#00c4a7';
 
     var html = '';
-    expenses.slice().reverse().forEach(function(e) {
-        var expId = e._id || e.id;
+    list.slice().reverse().forEach(function(e) {
+        var expId = String(e._id || e.id);
         html += `<div class="expense-item">
             <div class="expense-item-cat">${(e.category || 'O').charAt(0)}</div>
             <div>
                 <div class="expense-item-name">${esc(e.name)}</div>
                 <div class="expense-item-person">Paid by: ${esc(e.person || 'Me')}</div>
             </div>
-            <div class="expense-item-amt">₹${e.amount.toLocaleString()}</div>
-            <button class="expense-item-del" onclick="deleteExpense('${expId}')">✕</button>
+            <div class="expense-item-amt">₹${Number(e.amount || 0).toLocaleString()}</div>
+            <button type="button" class="expense-item-del" onclick="deleteExpense('${esc(expId)}')">✕</button>
         </div>`;
     });
 
     document.getElementById('expenseList').innerHTML = html || '<div style="color:#7ab8d4;text-align:center;padding:16px;font-size:13px;">No expenses yet</div>';
 
-    if (expenses.length > 0) {
+    if (list.length > 0) {
         var byP = {};
-        expenses.forEach(e => { byP[e.person] = (byP[e.person] || 0) + e.amount; });
+        list.forEach(function(e) {
+            var p = e.person || 'Me';
+            byP[p] = (byP[p] || 0) + (Number(e.amount) || 0);
+        });
         var sh = '';
         for (var p in byP) {
             sh += `<div class="split-row"><span>${esc(p)}</span><span>₹${byP[p].toLocaleString()}</span></div>`;
@@ -4615,15 +4677,15 @@ function updateExpenseUI() {
 }
 
 async function loadExpensesFromBackend() {
-    const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+    var isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
     if (!isHttp && !isBackendConnected) return;
     try {
         var guestParam = currentUser && currentUser.email ? ('?guestId=' + encodeURIComponent(currentUser.email)) : '';
-        const resp = await fetch(`${API_BASE}/expenses${guestParam}`, {
+        var resp = await fetch(`${API_BASE}/expenses${guestParam}`, {
             headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
         });
-        const data = await resp.json();
-        if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+        var data = await resp.json();
+        if (data.success && Array.isArray(data.data)) {
             expenses = data.data;
             localStorage.setItem('st_expenses', JSON.stringify(expenses));
             updateExpenseUI();
@@ -4836,7 +4898,7 @@ async function saveCurrentTrip() {
         travelDate: aiTripData.travelDate || '',
         customNotes: aiTripData.customNotes || '',
         language: _currentPlanLanguage || 'English',
-        selectedTransport: _tsOutboundPicked || _tsPicked,
+        selectedTransport: _tsPicked || _tsOutboundPicked,
         returnTransport: _tsReturnPicked || _tsPicked,
         summary: _currentSummaryData || {},
         itineraryHtml: _rawItineraryText || '',
@@ -4870,6 +4932,8 @@ async function saveCurrentTrip() {
     }
 
     var trips = JSON.parse(localStorage.getItem('st_saved') || '[]');
+    var finalId = String(savedObj._id || savedObj.id);
+    trips = trips.filter(function(t) { return String(t._id || t.id) !== finalId; });
     trips.unshift({
         ...savedObj,
         name: `${aiTripData.source} to ${aiTripData.dest}`,
@@ -4959,9 +5023,11 @@ function openSavedTrip(id) {
     _tsReturnPicked = trip.returnTransport || trip.selectedTransport || null;
     _tsPicked = trip.selectedTransport || null;
 
-    var outName = (_tsOutboundPicked && _tsOutboundPicked.name) || 'Planned transport';
-    var retName = (_tsReturnPicked && _tsReturnPicked.name) || outName;
-    var tCost = (_tsPicked && _tsPicked.price) || 0;
+    var outObj = (_tsPicked && _tsPicked.outbound) ? _tsPicked.outbound : _tsOutboundPicked;
+    var retObj = (_tsPicked && _tsPicked.returnTransport) ? _tsPicked.returnTransport : _tsReturnPicked;
+    var outName = (outObj && outObj.name) || (typeof trip.selectedTransport === 'string' ? trip.selectedTransport : 'Planned transport');
+    var retName = (retObj && retObj.name) || (typeof trip.returnTransport === 'string' ? trip.returnTransport : outName);
+    var tCost = (_tsPicked && Number(_tsPicked.price)) || ((((outObj && Number(outObj.unitPrice)) || 0) + ((retObj && Number(retObj.unitPrice)) || 0)) * _tripFormData.persons);
 
     aiTripData = {
         source: src,
@@ -5002,8 +5068,14 @@ function openSavedTrip(id) {
     document.getElementById("resStyle").innerText       = styleLabels[_tripFormData.style] || _tripFormData.style;
     document.getElementById("resStay").innerText        = _tripFormData.stay === 'relative' ? "🏠 Relative's House (Free)" : "🏨 Hotel";
     document.getElementById("resStay").style.color      = _tripFormData.stay === 'relative' ? "#00c4a7" : "#fff";
+    var trEl = document.getElementById("resTransitSummary");
+    if (trEl) trEl.innerText = formatOverviewTransit(outName, retName);
 
     _currentPlanLanguage = trip.language || 'English';
+    syncResultLanguagePills(_currentPlanLanguage);
+    _lastReplanNote = trip.customNotes || '';
+    var custInp = document.getElementById('customTripNotes');
+    if (custInp) custInp.value = trip.customNotes || '';
     _rawItineraryText = trip.itineraryHtml || '';
     _rawTabText = { itinerary: _rawItineraryText };
     if (_currentPlanLanguage === 'English') {
@@ -5047,9 +5119,11 @@ function openSavedTrip(id) {
 }
 
 async function delTrip(id) {
-    if (isBackendConnected) {
+    var isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+    if (isHttp || isBackendConnected) {
         try {
-            await fetch(`${API_BASE}/trips/${id}`, {
+            var guestQ = currentUser && currentUser.email ? ('?guestId=' + encodeURIComponent(currentUser.email)) : '';
+            await fetch(`${API_BASE}/trips/${encodeURIComponent(String(id))}${guestQ}`, {
                 method: 'DELETE',
                 headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
             });
