@@ -363,6 +363,34 @@
         .ts-picked-bar.show { display: flex; }
         .ts-picked-bar-text { color: #00c4a7; font-weight: 700; font-size: 13px; flex: 1; }
         .ts-picked-bar-clear { color: #7ab8d4; font-size: 12px; cursor: pointer; text-decoration: underline; }
+        .ts-mode-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+        .ts-mode-btn { flex: 1; min-width: 170px; padding: 11px 14px; border-radius: 12px; border: 1.5px solid rgba(111,214,223,0.28); background: rgba(255,255,255,0.05); color: #bfe3e8; font-size: 12.5px; font-weight: 800; cursor: pointer; font-family: inherit; transition: all 0.2s; text-align: center; }
+        .ts-mode-btn.active { background: linear-gradient(135deg, #12a4b2, #00c4a7); border-color: transparent; color: #fff; box-shadow: 0 6px 18px rgba(0,196,167,0.25); }
+        .ts-leg-bar { display: none; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+        .ts-leg-bar.show { display: grid; }
+        .ts-leg-slot { padding: 10px 12px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); cursor: pointer; transition: all 0.2s; }
+        .ts-leg-slot.active { border-color: #f5a524; background: rgba(245,165,36,0.1); }
+        .ts-leg-slot.filled { border-color: rgba(0,196,167,0.45); }
+        .ts-leg-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #7ab8d4; }
+        .ts-leg-val { font-size: 12.5px; font-weight: 700; color: #fff; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ts-cls-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 6px; }
+        .ts-cls-chip { padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(111,214,223,0.3); background: rgba(255,255,255,0.05); color: #bfe3e8; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+        .ts-cls-chip:hover { border-color: #00c4a7; color: #fff; }
+        .ts-cls-chip.active { background: rgba(0,196,167,0.2); border-color: #00c4a7; color: #00e0be; box-shadow: 0 0 0 1px rgba(0,196,167,0.25); }
+        .ts-sticky-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9500; background: rgba(6,24,32,0.96); backdrop-filter: blur(16px); border-top: 1.5px solid rgba(0,196,167,0.45); box-shadow: 0 -10px 30px rgba(0,0,0,0.55); padding: 12px 18px; display: none; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .ts-sticky-bar.show { display: flex; }
+        .ts-sticky-info { flex: 1; min-width: 190px; }
+        .ts-sticky-title { color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ts-sticky-sub { color: #00e0be; font-size: 12px; font-weight: 700; margin-top: 2px; }
+        .ts-sticky-cta { padding: 11px 22px; border: none; border-radius: 12px; background: linear-gradient(135deg, #12a4b2, #00c4a7); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,196,167,0.35); transition: transform 0.18s; }
+        .ts-sticky-cta:hover { transform: translateY(-2px); }
+        @media (min-width: 900px) { body.has-nav .ts-sticky-bar { left: var(--side); padding: 14px 28px; } }
+        @media (max-width: 899px) { body.has-nav .ts-sticky-bar { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); border-radius: 16px 16px 0 0; } .ts-leg-bar { grid-template-columns: 1fr; } }
+        .date-alert-pill { background: rgba(245,165,36,0.12); border: 1px solid rgba(245,165,36,0.38); border-radius: 10px; padding: 8px 12px; color: #ffd166; font-size: 12px; line-height: 1.45; margin-bottom: 14px; display: none; }
+        .spend-sync-bar { margin: 0 20px 18px; padding: 13px 16px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(111,214,223,0.22); }
+        .spend-sync-track { height: 7px; border-radius: 20px; background: rgba(255,255,255,0.1); overflow: hidden; margin: 8px 0 6px; }
+        .spend-sync-fill { height: 100%; background: linear-gradient(135deg, #12a4b2, #00c4a7); border-radius: 20px; transition: width 0.3s; }
+        .saved-trip-open { padding: 6px 12px; border: none; border-radius: 9px; background: linear-gradient(135deg, #12a4b2, #00c4a7); color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
 
         /* Budget insufficient warning */
         .budget-warn-page { background: #071a20; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; min-height: 100vh; }
@@ -1280,12 +1308,13 @@ html.t-light #replanFab,html.t-light .rp-btn,html.t-light #replanBtn,html.t-ligh
         <datalist id="sourceStationsList"></datalist>
 
         <div class="field-label">Destination (City / Station)</div>
-        <input type="text" id="destination" list="destStationsList" placeholder="e.g. Tirupati, Goa, Visakhapatnam, Varanasi" autocomplete="off" oninput="fetchStationSuggestions(this.value, 'destStationsList')">
+        <input type="text" id="destination" list="destStationsList" placeholder="e.g. Tirupati, Goa, Visakhapatnam, Varanasi" autocomplete="off" oninput="fetchStationSuggestions(this.value, 'destStationsList'); updateTravelDateHint();">
         <datalist id="destStationsList"></datalist>
 
         <div class="field-label">📅 Travelling Date <span style="font-size:11px;color:#00c4a7;font-weight:600;margin-left:6px;">(Plan up to 4 months ahead)</span></div>
         <input type="date" id="travelDate" onchange="updateTravelDateHint()" style="width:100%;padding:13px 16px;margin-bottom:6px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;font-size:15px;font-family:'Hanken Grotesk',sans-serif;outline:none;color-scheme:dark;">
-        <div id="travelDateHint" style="font-size:12px;color:#7ab8d4;margin-bottom:16px;">Select your journey date to see trains &amp; special trains running on that day</div>
+        <div id="travelDateHint" style="font-size:12px;color:#7ab8d4;margin-bottom:8px;">Select your journey date to see trains &amp; special trains running on that day</div>
+        <div id="travelDateAlert" class="date-alert-pill"></div>
 
         <div class="field-label">Number of Days</div>
         <input type="number" id="days" placeholder="e.g. 5" min="1" oninput="updateTravelDateHint()">
@@ -1362,6 +1391,22 @@ html.t-light #replanFab,html.t-light .rp-btn,html.t-light #replanBtn,html.t-ligh
 
         <div id="tsNoFlight" class="ts-no-flight" style="display:none;">✈ No direct flights for this route. Choose train or bus below.</div>
 
+        <!-- Two-Way Return Preference -->
+        <div class="ts-mode-row">
+            <button type="button" class="ts-mode-btn active" id="tsModeSameBtn" onclick="setTransportMode('same')">🔁 Same Transport Both Ways</button>
+            <button type="button" class="ts-mode-btn" id="tsModeDiffBtn" onclick="setTransportMode('split')">🔀 Different Return Transport</button>
+        </div>
+        <div class="ts-leg-bar" id="tsLegBar">
+            <div class="ts-leg-slot active" id="tsLegOutbound" onclick="setActiveTransportLeg('outbound')">
+                <div class="ts-leg-lbl">1. Going Transport</div>
+                <div class="ts-leg-val" id="tsLegOutboundVal">Tap a card below to select</div>
+            </div>
+            <div class="ts-leg-slot" id="tsLegReturn" onclick="setActiveTransportLeg('return')">
+                <div class="ts-leg-lbl">2. Return Transport</div>
+                <div class="ts-leg-val" id="tsLegReturnVal">Tap a card below to select</div>
+            </div>
+        </div>
+
         <!-- Picked bar -->
         <div class="ts-picked-bar" id="tsPickedBar">
             <span class="ts-picked-bar-text" id="tsPickedText"></span>
@@ -1388,7 +1433,18 @@ html.t-light #replanFab,html.t-light .rp-btn,html.t-light #replanBtn,html.t-ligh
             <div class="ts-local-box" id="tsLocalBox"></div>
         </div>
 
-        <button class="ts-proceed-btn" id="tsProceedBtn" onclick="proceedWithTransport()">✨ Proceed with this transport →</button>
+        <button class="ts-proceed-btn" id="tsProceedBtn" onclick="proceedWithTransport()">✨ Plan My Trip →</button>
+    </div>
+</div>
+<!-- INSTANT STICKY PLAN BAR -->
+<div class="ts-sticky-bar" id="tsStickyBar">
+    <div class="ts-sticky-info">
+        <div class="ts-sticky-title" id="tsStickyTitle">Transport Selected</div>
+        <div class="ts-sticky-sub" id="tsStickySub">Total: ₹0</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" onclick="clearTsPick()" style="padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:#a8d8ea;font-size:12px;font-weight:700;cursor:pointer;">Clear</button>
+        <button type="button" class="ts-sticky-cta" id="tsStickyBtn" onclick="proceedWithTransport()">✨ Plan My Trip →</button>
     </div>
 </div>
 
@@ -1425,7 +1481,10 @@ html.t-light #replanFab,html.t-light .rp-btn,html.t-light #replanBtn,html.t-ligh
                 <span class="overview-route-arrow">➔</span>
                 <span id="resDestination">—</span>
             </div>
-            <div class="overview-date-pill">📅 <span id="resTravelDate">Flexible</span></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <div class="overview-date-pill">📅 <span id="resTravelDate">Flexible</span></div>
+                <div class="overview-date-pill" id="resSeasonBadge" style="display:none;background:rgba(245,165,36,0.14);border-color:rgba(245,165,36,0.4);color:#ffd166;"></div>
+            </div>
         </div>
         <div class="overview-stats-grid">
             <div class="overview-stat-tile">
@@ -1541,6 +1600,7 @@ html.t-light #replanFab,html.t-light .rp-btn,html.t-light #replanBtn,html.t-ligh
             <div id="tripSummaryBody">
                 <div class="ts-loading"><div class="mini-loader"></div> Building your trip summary...</div>
             </div>
+            <div id="liveTripSpendWrap"></div>
         </div>
     </div>
 
@@ -2018,6 +2078,14 @@ function showPage(pageId) {
     document.querySelectorAll(".page").forEach(p => p.style.display = "none");
     const flexPages = ["loginPage", "planPage", "processingPage", "transportSelectPage", "budgetWarnPage", "resultPage"];
     document.getElementById(pageId).style.display = flexPages.includes(pageId) ? "flex" : "block";
+    var sb = document.getElementById('tsStickyBar');
+    if (sb) {
+        if (pageId === 'transportSelectPage' && typeof syncStickyTransportBar === 'function') {
+            syncStickyTransportBar();
+        } else {
+            sb.classList.remove('show');
+        }
+    }
 }
 
 // Global OTP state
@@ -2757,13 +2825,55 @@ function initTravelDatePicker() {
     updateTravelDateHint();
 }
 
+function getTravelDateAlerts(dateStr, destCity) {
+    var info = parseClientDateInfo(dateStr);
+    if (!info) return null;
+    var parts = dateStr.split('-').map(Number);
+    var m = parts[1], d = parts[2];
+    var mmdd = m * 100 + d;
+    var dest = (destCity || '').toLowerCase();
+    var alerts = [];
+
+    // Major Indian Festival & Long-Weekend Windows
+    if (mmdd >= 112 && mmdd <= 117) alerts.push('🪁 Sankranti / Pongal Festive Rush — Book IRCTC/flights 60+ days ahead.');
+    else if (mmdd >= 124 && mmdd <= 127) alerts.push('🇮🇳 Republic Day Long Weekend — High tourist demand expected.');
+    else if (mmdd >= 301 && mmdd <= 325) alerts.push('🎨 Holi / Spring Festive Season — Expect higher hotel occupancy.');
+    else if (mmdd >= 501 && mmdd <= 615) alerts.push('☀️ Peak Summer School Holidays — Book AC trains & hill stations early.');
+    else if (mmdd >= 814 && mmdd <= 817) alerts.push('🇮🇳 Independence Day Weekend Rush — Expect surge fares on popular routes.');
+    else if (mmdd >= 1001 && mmdd <= 1025) alerts.push('🪔 Dussehra / Navratri Festive Rush — Very high rail & temple demand.');
+    else if (mmdd >= 1028 && mmdd <= 1118) alerts.push('✨ Diwali Season Travel Peak — Book trains/flights well in advance.');
+    else if (mmdd >= 1222 || mmdd <= 103) alerts.push('🎄 Christmas & New Year Peak Season — Hotel & flight rates spike.');
+
+    if (info.dayShort === 'Fri' || info.dayShort === 'Sat' || info.dayShort === 'Sun') {
+        alerts.push('📅 Weekend Departure (' + info.dayFull + ') — Expect extra crowd at major tourist hubs.');
+    }
+
+    // Destination seasonal weather & crowd tips
+    if (dest.includes('tirupati') || dest.includes('tirumala')) {
+        if (m === 9 || m === 10) alerts.push('🛕 Tirupati Brahmotsavam Window — Book Darshan & cottages early.');
+        else if (info.dayShort === 'Fri' || info.dayShort === 'Sat' || info.dayShort === 'Sun') alerts.push('🛕 Weekend Tirumala Darshan usually takes 4–8 hrs queue buffer.');
+    } else if (dest.includes('goa') || dest.includes('kochi') || dest.includes('munnar') || dest.includes('kerala')) {
+        if (m >= 6 && m <= 9) alerts.push('🌧️ Southwest Monsoon Season in ' + (destCity || 'South/West Coast') + ' — Carry rain gear & check water activity closures.');
+        else if (m === 12 || m === 1) alerts.push('🏖️ Peak Tourist Season — Book beach stays & cabs early.');
+    } else if (dest.includes('manali') || dest.includes('shimla') || dest.includes('leh') || dest.includes('kashmir')) {
+        if (m >= 7 && m <= 8) alerts.push('⛰️ Monsoon Landslide Watch in Hills — Keep extra transit buffer time.');
+        else if (m === 12 || m <= 2) alerts.push('❄️ Winter Snowfall Window — Pack heavy thermal wear & confirm road status.');
+    } else if (dest.includes('jaipur') || dest.includes('udaipur') || dest.includes('agra') || dest.includes('varanasi')) {
+        if (m >= 4 && m <= 6) alerts.push('🔥 Hot Afternoon Weather (40°C+) — Schedule outdoor forts/temples early morning & evening.');
+    }
+
+    return alerts.length > 0 ? alerts.slice(0, 2).join(' · ') : null;
+}
+
 function updateTravelDateHint() {
     var inp = document.getElementById('travelDate');
     var hint = document.getElementById('travelDateHint');
+    var alertEl = document.getElementById('travelDateAlert');
     if (!inp || !hint) return;
     var info = parseClientDateInfo(inp.value);
     if (!info) {
         hint.innerText = 'Select your journey date to see trains & special trains running on that day';
+        if (alertEl) alertEl.style.display = 'none';
         return;
     }
     var aheadText = info.daysAhead === 0 ? 'Today' : (info.daysAhead === 1 ? 'Tomorrow' : info.daysAhead + ' days ahead');
@@ -2778,6 +2888,17 @@ function updateTravelDateHint() {
         if (retInfo) msg += ' · Return: ' + retInfo.dayShort + ', ' + retInfo.formatted;
     }
     hint.innerText = msg;
+
+    var destVal = (document.getElementById('destination') && document.getElementById('destination').value) || '';
+    var alertTxt = getTravelDateAlerts(inp.value, destVal);
+    if (alertEl) {
+        if (alertTxt) {
+            alertEl.innerText = alertTxt;
+            alertEl.style.display = 'block';
+        } else {
+            alertEl.style.display = 'none';
+        }
+    }
 }
 
 function checkClientTrainRunsOnDate(t, dayShort) {
@@ -2797,6 +2918,11 @@ function isClientSpecialTrain(t) {
     var nm = String(t.trainName || t.name || '') + ' ' + String(t.type || t.tag || '');
     return no.startsWith('0') || /\b(spl|special|holiday|festival|summer|suvidha|clone|tod)\b/i.test(nm);
 }
+
+var _tsTripMode = 'same';
+var _tsActiveLeg = 'outbound';
+var _tsOutboundPicked = null;
+var _tsReturnPicked = null;
 
 // Process Trip & Transport Selection
 async function processTrip() {
@@ -2818,6 +2944,10 @@ async function processTrip() {
     err.innerText = "";
 
     _tripFormData = { source, dest, travelDate, days, budget: parseInt(budget), style, persons: planPersons, stay: planStay, customNotes };
+    _tsTripMode = 'same';
+    _tsActiveLeg = 'outbound';
+    _tsOutboundPicked = null;
+    _tsReturnPicked = null;
     _tsPicked = null;
 
     var dateInfo = parseClientDateInfo(travelDate);
@@ -2825,16 +2955,18 @@ async function processTrip() {
     document.getElementById("procStatus").innerText   = dateInfo
         ? ("Checking trains & special trains for " + dateInfo.dayShort + ", " + dateInfo.formatted + "...")
         : "Finding transport options for your route...";
-    document.getElementById("aiStatusText").innerText = "🚆 Checking trains, special trains, buses & flights...";
+    document.getElementById("aiStatusText").innerText = "🚆 Checking live IRCTC fares, special trains, buses & flights...";
 
     try {
         let tr;
-        if (isBackendConnected) {
+        const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+        if (isHttp || isBackendConnected) {
             const resp = await fetch(`${API_BASE}/ai/transport`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ source, dest, travelDate, persons: planPersons, budget: parseInt(budget) })
             });
+            if (typeof markBackendOnline === 'function') markBackendOnline();
             const resData = await resp.json();
             if (resData.success && resData.data) {
                 tr = resData.data;
@@ -2842,7 +2974,6 @@ async function processTrip() {
                 throw new Error(resData.message || 'Transport fetch failed');
             }
         } else {
-            // Direct Groq fallback
             const prompt = `You are an Indian transport expert. Return ONLY raw JSON with no markdown. For travel from ${source} to ${dest} on ${travelDate} for ${planPersons} persons with budget ₹${budget}, structure: {"trains":[], "buses":[], "flights":[], "local":""}.`;
             const text = await callDirectGroq(prompt, true);
             tr = JSON.parse(text.replace(/```json|```/g,'').trim());
@@ -2854,12 +2985,82 @@ async function processTrip() {
         tr.specialTrains = tr.specialTrains || [];
         tr.local   = tr.local   || '';
         _tsOptions = tr;
+        clearTsPick();
+        setTransportMode('same');
         renderTransportSelectPage(tr);
         showPage("transportSelectPage");
     } catch(e) {
         showPage("planPage");
         document.getElementById("planError").innerText = "⚠️ Error: " + e.message;
     }
+}
+
+function setTransportMode(mode) {
+    _tsTripMode = (mode === 'split') ? 'split' : 'same';
+    var sameBtn = document.getElementById('tsModeSameBtn');
+    var diffBtn = document.getElementById('tsModeDiffBtn');
+    var legBar  = document.getElementById('tsLegBar');
+    if (sameBtn) sameBtn.classList.toggle('active', _tsTripMode === 'same');
+    if (diffBtn) diffBtn.classList.toggle('active', _tsTripMode === 'split');
+    if (legBar)  legBar.classList.toggle('show', _tsTripMode === 'split');
+
+    if (_tsTripMode === 'same') {
+        _tsActiveLeg = 'outbound';
+        if (_tsOutboundPicked) {
+            _tsReturnPicked = { ..._tsOutboundPicked };
+        }
+    } else {
+        _tsActiveLeg = _tsOutboundPicked && !_tsReturnPicked ? 'return' : 'outbound';
+        updateLegSwitcherUI();
+    }
+    syncCardLabelsForMode();
+    syncStickyTransportBar();
+}
+
+function setActiveTransportLeg(leg) {
+    _tsActiveLeg = (leg === 'return') ? 'return' : 'outbound';
+    updateLegSwitcherUI();
+}
+
+function updateLegSwitcherUI() {
+    var outEl = document.getElementById('tsLegOutbound');
+    var retEl = document.getElementById('tsLegReturn');
+    var outVal = document.getElementById('tsLegOutboundVal');
+    var retVal = document.getElementById('tsLegReturnVal');
+    var persons = (_tripFormData && _tripFormData.persons) || 1;
+    if (outEl) {
+        outEl.classList.toggle('active', _tsActiveLeg === 'outbound');
+        outEl.classList.toggle('filled', Boolean(_tsOutboundPicked));
+    }
+    if (retEl) {
+        retEl.classList.toggle('active', _tsActiveLeg === 'return');
+        retEl.classList.toggle('filled', Boolean(_tsReturnPicked));
+    }
+    if (outVal) {
+        outVal.innerText = _tsOutboundPicked
+            ? (_tsOutboundPicked.name + ' (₹' + (_tsOutboundPicked.unitPrice * persons).toLocaleString() + ')')
+            : 'Tap any option below for Going';
+    }
+    if (retVal) {
+        retVal.innerText = _tsReturnPicked
+            ? (_tsReturnPicked.name + ' (₹' + (_tsReturnPicked.unitPrice * persons).toLocaleString() + ')')
+            : 'Tap any option below for Return';
+    }
+}
+
+function syncCardLabelsForMode() {
+    var persons = (_tripFormData && _tripFormData.persons) || 1;
+    var mult = (_tsTripMode === 'same') ? 2 : 1;
+    var lblText = (_tsTripMode === 'same')
+        ? ('Total both ways (' + persons + ' person' + (persons > 1 ? 's' : '') + '): ')
+        : ('Total 1-way leg (' + persons + ' person' + (persons > 1 ? 's' : '') + '): ');
+    document.querySelectorAll('.ts-tr-card[data-unit-price]').forEach(function(card) {
+        var unit = parseInt(card.getAttribute('data-unit-price'), 10) || 0;
+        var lblEl = card.querySelector('.ts-tr-footer-label');
+        var valEl = card.querySelector('.ts-tr-footer-val');
+        if (lblEl) lblEl.innerText = lblText;
+        if (valEl) valEl.innerText = '₹' + (unit * persons * mult).toLocaleString();
+    });
 }
 
 function renderTransportSelectPage(tr) {
@@ -2881,8 +3082,10 @@ function renderTransportSelectPage(tr) {
     var html = '';
 
     function makeCard(type, id, icon, name, subname, duration, price, tag, item) {
-        var total   = price * persons * 2;
-        var pct     = Math.round((total / budget) * 100);
+        var unitPrice = price;
+        var mult      = (_tsTripMode === 'same') ? 2 : 1;
+        var total     = unitPrice * persons * mult;
+        var pct       = Math.round((unitPrice * persons * 2 / budget) * 100);
         var isSpecialTrain = type === 'train' && item && isClientSpecialTrain(item);
         var runsOnDate = (type === 'train' && item && dateInfo) ? checkClientTrainRunsOnDate(item, dateInfo.dayShort) : true;
         var tagCls  = tag === 'Budget Pick' ? 'budget' : (tag.includes('Fast') || tag.includes('Vande') || tag.includes('Rajdhani')) ? 'fast' : 'comfort';
@@ -2890,10 +3093,27 @@ function renderTransportSelectPage(tr) {
         var safeId  = id.replace(/-/g,'_');
         var safeName= name.replace(/'/g,"\\'");
 
+        // Clickable class pills when classes exist so user can pick exact IRCTC class fare (SL / 3A / 2A / CC...)
+        var classSelectorHtml = '';
+        var activeClassCode = '';
+        if (type === 'train' && item && Array.isArray(item.classes) && item.classes.length > 0) {
+            var matchedCls = item.classes.find(function(c) { return c.price === unitPrice; }) || item.classes[0];
+            activeClassCode = matchedCls ? matchedCls.code : '';
+            classSelectorHtml = '<div class="ts-cls-row" title="Click a coach class for exact IRCTC fare">'
+                + item.classes.map(function(c) {
+                    var isAct = activeClassCode === c.code;
+                    return '<button type="button" class="ts-cls-chip' + (isAct ? ' active' : '') + '" data-cls="' + esc(c.code) + '" onclick="event.stopPropagation(); selectTrainClass(\'' + safeId + '\',\'' + esc(c.code) + '\',' + c.price + ')">'
+                        + esc(c.code) + ' · ₹' + Number(c.price).toLocaleString('en-IN')
+                        + (c.fareVerified ? ' ✓' : '')
+                        + '</button>';
+                }).join('')
+                + '</div>';
+        }
+
         var officialBadge = type === 'train'
             ? (isSpecialTrain
                 ? '<span class="ts-chip" style="background:rgba(255,193,7,0.18);border-color:rgba(255,193,7,0.55);color:#ffd166;">🎉 Special Train</span>'
-                : '<span class="ts-chip" style="background:rgba(18,164,178,0.15);border-color:rgba(18,164,178,0.4);color:#6fd6df;">🇮🇳 IRCTC Train</span>')
+                : '<span class="ts-chip" style="background:rgba(18,164,178,0.15);border-color:rgba(18,164,178,0.4);color:#6fd6df;">🇮🇳 IRCTC Fare</span>')
             : type === 'flight'
             ? '<span class="ts-chip" style="background:rgba(155,93,229,0.15);border-color:rgba(155,93,229,0.4);color:#b87fff;">✈️ Scheduled Flight</span>'
             : '<span class="ts-chip" style="background:rgba(244,162,97,0.15);border-color:rgba(244,162,97,0.4);color:#f4a261;">🚌 Roadways AC</span>';
@@ -2942,18 +3162,20 @@ function renderTransportSelectPage(tr) {
                 '🔍 Check Availability ↗</a>';
         }
 
-        return '<div class="ts-tr-card" id="tsCard-' + safeId + '" onclick="pickTransport(\'' + safeId + '\',\'' + safeName + '\',' + price + ',' + total + ')">'
+        var initialCardName = activeClassCode ? (name + ' (' + activeClassCode + ')') : name;
+        return '<div class="ts-tr-card" id="tsCard-' + safeId + '" data-base-name="' + esc(name) + '" data-selected-name="' + esc(initialCardName) + '" data-unit-price="' + unitPrice + '" data-class-code="' + esc(activeClassCode) + '" onclick="pickTransportFromCard(\'' + safeId + '\')">'
              + '<div class="ts-tr-inner">'
              +   '<div class="ts-tr-top">'
              +     '<div class="ts-tr-icon">' + icon + '</div>'
              +     '<div class="ts-tr-mid">'
              +       '<div class="ts-tr-name">' + esc(name) + '</div>'
              +       '<div class="ts-tr-sub">' + esc(subname) + '</div>'
+             +       classSelectorHtml
              +       extraDetails
              +     '</div>'
              +     '<div class="ts-tr-price-col">'
-             +       '<div class="ts-tr-price">₹' + price.toLocaleString() + '</div>'
-             +       '<div class="ts-tr-price-label">per person, 1 way</div>'
+             +       '<div class="ts-tr-price">₹' + unitPrice.toLocaleString() + '</div>'
+             +       '<div class="ts-tr-price-label">per person, 1 way' + (activeClassCode ? (' (' + esc(activeClassCode) + ')') : '') + '</div>'
              +     '</div>'
              +   '</div>'
              +   '<div class="ts-tr-chips">'
@@ -2997,12 +3219,15 @@ function renderTransportSelectPage(tr) {
         var specialText = specialTrainsList.length > 0
             ? ('<strong style="color:#ffd166;">' + specialTrainsList.length + ' Special Train(s)</strong> + ')
             : '';
+        var seasonAlert = getTravelDateAlerts(_tripFormData.travelDate, _tripFormData.dest);
+        var seasonHtml = seasonAlert ? '<div style="margin-top:4px;color:#ffd166;font-size:11.5px;">' + esc(seasonAlert) + '</div>' : '';
         var advanceNote = (dateInfo.daysAhead > 20 && specialTrainsList.length === 0)
             ? '<div style="margin-top:4px;color:#a8d8ea;font-size:11.5px;">💡 Planning ' + dateInfo.daysAhead + ' days ahead: Indian Railways often notifies extra Holiday/Festival Special Trains (0xxxx) 15–30 days prior — re-check Live Seats on ConfirmTkt / IRCTC closer to departure.</div>'
             : '';
         html += '<div style="background:rgba(0,196,167,0.08);border:1px solid rgba(0,196,167,0.3);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:12.5px;color:#c8e4f0;">'
              + '<div>📅 <strong>Journey Date:</strong> <span style="color:#00c4a7;font-weight:700;">' + esc(dateInfo.dayFull + ', ' + dateInfo.formatted) + '</span> · '
              + specialText + '<strong>' + runningOnDateCount + '</strong> scheduled train(s) run on ' + esc(dateInfo.dayShort) + '.</div>'
+             + seasonHtml
              + advanceNote
              + '</div>';
     }
@@ -3020,7 +3245,7 @@ function renderTransportSelectPage(tr) {
     }
 
     if (tr.trains && tr.trains.length) {
-        html += '<div class="ts-section-label">🚆 Authentic Indian Railways Trains <div class="ts-section-line"></div></div>';
+        html += '<div class="ts-section-label">🚆 Indian Railways Trains (Tap coach class for exact IRCTC fare) <div class="ts-section-line"></div></div>';
         tr.trains.forEach(function(t, i) {
             html += makeCard('train', 'train-' + i, '🚆', t.name, t.subname, t.duration, t.price, t.tag || 'Comfortable', t);
         });
@@ -3051,6 +3276,7 @@ function renderTransportSelectPage(tr) {
         document.getElementById('tsLocalWrap').style.display = 'block';
         document.getElementById('tsLocalBox').innerText = tr.local;
     }
+    syncCardLabelsForMode();
 }
 
 // Global reference for all available trains on current route
@@ -3120,7 +3346,6 @@ async function openAllTrainsModal() {
         + (dateInfo ? (' · 📅 ' + dateInfo.dayShort + ', ' + dateInfo.formatted) : '')
         + ' (Where Is My Train & IRCTC Official Timetable)';
 
-    // Update IRCTC and ConfirmTkt links
     var irctcLink = (_tsOptions && _tsOptions.irctcSearchUrl) ? _tsOptions.irctcSearchUrl : 'https://www.irctc.co.in/nget/train-search';
     var confirmLink = (_tsOptions && _tsOptions.confirmTktUrl) ? _tsOptions.confirmTktUrl : ('https://www.confirmtkt.com/rrs/' + encodeURIComponent(src) + '/' + encodeURIComponent(dst));
 
@@ -3132,7 +3357,6 @@ async function openAllTrainsModal() {
         return;
     }
 
-    // Fetch from backend railway service
     document.getElementById('allTrainsListContainer').innerHTML = 
         '<div class="ts-loading"><div class="mini-loader"></div> Fetching all trains from Indian Railways timetable (Where Is My Train)...</div>';
 
@@ -3238,11 +3462,12 @@ function renderAllTrainsList(trains) {
                     var badgeColor = isAvailable ? '#00c4a7' : (isRac ? '#f4a261' : '#ff6b6b');
                     var badgeBg = isAvailable ? 'rgba(0,196,167,0.12)' : (isRac ? 'rgba(244,162,97,0.12)' : 'rgba(255,107,107,0.12)');
 
-                    return '<div style="background:' + badgeBg + ';border:1px solid ' + badgeColor + ';padding:4px 10px;border-radius:8px;font-size:11px;">'
+                    var clsPickName = (t.trainName || t.name || '').replace(/'/g, "\\'") + ' (' + c.code + ')';
+                    return '<button type="button" onclick="selectTrainFromModal(\'' + esc(t.trainNo || '') + '\',\'' + esc(clsPickName) + '\',' + c.price + ')" style="background:' + badgeBg + ';border:1px solid ' + badgeColor + ';padding:5px 10px;border-radius:8px;font-size:11px;cursor:pointer;font-family:inherit;" title="Click to select ' + esc(c.code) + ' class">'
                         + '<span style="font-weight:700;color:#fff;">' + esc(c.code) + '</span> '
                         + '<span style="color:' + badgeColor + ';font-weight:700;">' + esc(c.seatStatus || 'AVAILABLE') + '</span> '
-                        + '<span style="color:#a8d8ea;">₹' + c.price + '</span>'
-                        + '</div>';
+                        + '<span style="color:#a8d8ea;font-weight:800;">₹' + Number(c.price).toLocaleString('en-IN') + '</span>'
+                        + '</button>';
                 }).join('') + '</div>';
         }
 
@@ -3296,7 +3521,7 @@ function renderAllTrainsList(trains) {
             +   '<div style="display:flex;gap:8px;">'
             +     '<a href="' + directConfirmTkt + '" target="_blank" style="padding:7px 14px;background:rgba(0,196,167,0.15);border:1px solid #00c4a7;border-radius:8px;color:#00c4a7;text-decoration:none;font-size:11.5px;font-weight:700;">⚡ Where Is My Train / Live Seats ↗</a>'
             +     '<a href="' + directIRCTC + '" target="_blank" style="padding:7px 14px;background:rgba(230,57,70,0.15);border:1px solid #e63946;border-radius:8px;color:#ff8a8a;text-decoration:none;font-size:11.5px;font-weight:700;">🎫 IRCTC Book ↗</a>'
-            +     '<button onclick="selectTrainFromModal(\'' + esc(t.trainNo || '') + '\',\'' + esc((displayName).replace(/'/g, "\\'")) + '\',' + basePrice + ',' + totalBothWays + ')" style="padding:7px 16px;background:linear-gradient(135deg, #12a4b2, #00c4a7);border:none;border-radius:8px;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">Select for Trip ✓</button>'
+            +     '<button onclick="selectTrainFromModal(\'' + esc(t.trainNo || '') + '\',\'' + esc((displayName).replace(/'/g, "\\'")) + '\',' + basePrice + ')" style="padding:7px 16px;background:linear-gradient(135deg, #12a4b2, #00c4a7);border:none;border-radius:8px;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">Select for Trip ✓</button>'
             +   '</div>'
             + '</div>'
             + '</div>';
@@ -3305,45 +3530,158 @@ function renderAllTrainsList(trains) {
     container.innerHTML = html;
 }
 
-function selectTrainFromModal(trainNo, name, price, totalBothWays) {
-    _tsPicked = { id: 'modal_train_' + trainNo, name: name, price: totalBothWays };
-    
-    var bar = document.getElementById('tsPickedBar');
-    if (bar) {
-        bar.classList.add('show');
-        document.getElementById('tsPickedText').innerText =
-            '✅ ' + name + ' — ₹' + totalBothWays.toLocaleString() + ' both ways for ' + _tripFormData.persons + ' person(s)';
-    }
+function selectTrainClass(safeId, classCode, classPrice) {
+    var card = document.getElementById('tsCard-' + safeId);
+    if (!card) return;
+    var baseName = card.getAttribute('data-base-name') || '';
+    var newName = baseName + ' (' + classCode + ')';
+    card.setAttribute('data-unit-price', classPrice);
+    card.setAttribute('data-class-code', classCode);
+    card.setAttribute('data-selected-name', newName);
 
-    var proceedBtn = document.getElementById('tsProceedBtn');
-    if (proceedBtn) proceedBtn.classList.add('show');
+    card.querySelectorAll('.ts-cls-chip').forEach(function(btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-cls') === classCode);
+    });
 
-    closeModal('allTrainsModal');
-    showToast('Selected: ' + name);
+    var persons = (_tripFormData && _tripFormData.persons) || 1;
+    var budget  = (_tripFormData && _tripFormData.budget) || 1;
+    var mult    = (_tsTripMode === 'same') ? 2 : 1;
+    var priceEl = card.querySelector('.ts-tr-price');
+    var lblEl   = card.querySelector('.ts-tr-price-label');
+    var fValEl  = card.querySelector('.ts-tr-footer-val');
+    var pctEl   = card.querySelector('.ts-chip.pct');
+    if (priceEl) priceEl.innerText = '₹' + Number(classPrice).toLocaleString();
+    if (lblEl)   lblEl.innerText = 'per person, 1 way (' + classCode + ')';
+    if (fValEl)  fValEl.innerText = '₹' + (classPrice * persons * mult).toLocaleString();
+    if (pctEl)   pctEl.innerText = Math.round((classPrice * persons * 2 / budget) * 100) + '% of budget (both ways)';
+
+    // Automatically select this card (or refresh live price if already picked)
+    pickTransport(safeId, newName, classPrice);
 }
 
-function pickTransport(safeId, name, pricePerPersonOneWay, totalBothWays) {
-    document.querySelectorAll('.ts-tr-card').forEach(function(c) { c.classList.remove('picked'); });
-    document.getElementById('tsCard-' + safeId).classList.add('picked');
-    _tsPicked = { id: safeId, name: name, price: totalBothWays };
+function pickTransportFromCard(safeId) {
+    var card = document.getElementById('tsCard-' + safeId);
+    if (!card) return;
+    var selectedName = card.getAttribute('data-selected-name') || card.getAttribute('data-base-name') || 'Transport';
+    var unitPrice = parseInt(card.getAttribute('data-unit-price'), 10) || 0;
+    pickTransport(safeId, selectedName, unitPrice);
+}
 
+function syncStickyTransportBar() {
     var bar = document.getElementById('tsPickedBar');
-    bar.classList.add('show');
-    document.getElementById('tsPickedText').innerText =
-        '✅ ' + name + ' — ₹' + totalBothWays.toLocaleString() + ' both ways for ' + _tripFormData.persons + ' person(s)';
+    var sticky = document.getElementById('tsStickyBar');
+    var proceedBtn = document.getElementById('tsProceedBtn');
+    var persons = (_tripFormData && _tripFormData.persons) || 1;
 
-    document.getElementById('tsProceedBtn').classList.add('show');
+    if (!_tsOutboundPicked) {
+        _tsPicked = null;
+        if (bar) bar.classList.remove('show');
+        if (sticky) sticky.classList.remove('show');
+        if (proceedBtn) proceedBtn.classList.remove('show');
+        return;
+    }
+
+    var totalCost = 0;
+    var summaryLabel = '';
+    var subLabel = '';
+    if (_tsTripMode === 'same') {
+        totalCost = _tsOutboundPicked.unitPrice * persons * 2;
+        summaryLabel = _tsOutboundPicked.name + ' (Both Ways)';
+        subLabel = 'Total: ₹' + totalCost.toLocaleString() + ' for ' + persons + ' person(s) · Both ways';
+        _tsPicked = { id: _tsOutboundPicked.id, name: _tsOutboundPicked.name, price: totalCost, mode: 'same', outbound: _tsOutboundPicked, returnTransport: _tsOutboundPicked };
+    } else {
+        var outTotal = _tsOutboundPicked.unitPrice * persons;
+        var retTotal = _tsReturnPicked ? (_tsReturnPicked.unitPrice * persons) : 0;
+        totalCost = outTotal + retTotal;
+        if (_tsReturnPicked) {
+            summaryLabel = 'Going: ' + _tsOutboundPicked.name + ' | Return: ' + _tsReturnPicked.name;
+            subLabel = 'Combined Total: ₹' + totalCost.toLocaleString() + ' for ' + persons + ' person(s)';
+        } else {
+            summaryLabel = 'Going: ' + _tsOutboundPicked.name + ' (Now pick Return option)';
+            subLabel = 'Going leg: ₹' + outTotal.toLocaleString() + ' · Tap any option for Return';
+        }
+        _tsPicked = {
+            id: _tsOutboundPicked.id,
+            name: _tsReturnPicked ? (_tsOutboundPicked.name + ' + Return: ' + _tsReturnPicked.name) : _tsOutboundPicked.name,
+            price: _tsReturnPicked ? totalCost : (outTotal * 2),
+            mode: 'split',
+            outbound: _tsOutboundPicked,
+            returnTransport: _tsReturnPicked || _tsOutboundPicked
+        };
+    }
+
+    if (bar) {
+        bar.classList.add('show');
+        var pTxt = document.getElementById('tsPickedText');
+        if (pTxt) pTxt.innerText = '✅ ' + summaryLabel + ' — ' + subLabel;
+    }
+    if (proceedBtn) proceedBtn.classList.add('show');
+    if (sticky) {
+        sticky.classList.add('show');
+        var stTitle = document.getElementById('tsStickyTitle');
+        var stSub   = document.getElementById('tsStickySub');
+        if (stTitle) stTitle.innerText = summaryLabel;
+        if (stSub)   stSub.innerText   = subLabel;
+    }
+    updateLegSwitcherUI();
+}
+
+function selectTrainFromModal(trainNo, name, price) {
+    var safeId = 'modal_train_' + trainNo;
+    pickTransport(safeId, name, price);
+    closeModal('allTrainsModal');
+    showToast('Selected: ' + name + ' — tap Plan My Trip below!');
+}
+
+function pickTransport(safeId, name, pricePerPersonOneWay) {
+    var unitPrice = parseInt(pricePerPersonOneWay, 10) || 0;
+    var pickObj = { id: safeId, name: name, unitPrice: unitPrice };
+
+    if (_tsTripMode === 'split') {
+        if (_tsActiveLeg === 'return') {
+            _tsReturnPicked = pickObj;
+        } else {
+            _tsOutboundPicked = pickObj;
+            if (!_tsReturnPicked) _tsActiveLeg = 'return';
+        }
+    } else {
+        _tsOutboundPicked = pickObj;
+        _tsReturnPicked = pickObj;
+    }
+
+    document.querySelectorAll('.ts-tr-card').forEach(function(c) { c.classList.remove('picked'); });
+    if (_tsOutboundPicked) {
+        var oCard = document.getElementById('tsCard-' + _tsOutboundPicked.id);
+        if (oCard) oCard.classList.add('picked');
+    }
+    if (_tsReturnPicked) {
+        var rCard = document.getElementById('tsCard-' + _tsReturnPicked.id);
+        if (rCard) rCard.classList.add('picked');
+    }
+
+    syncStickyTransportBar();
 }
 
 function clearTsPick() {
     document.querySelectorAll('.ts-tr-card').forEach(function(c) { c.classList.remove('picked'); });
-    _tsPicked = null;
-    document.getElementById('tsPickedBar').classList.remove('show');
-    document.getElementById('tsProceedBtn').classList.remove('show');
+    _tsOutboundPicked = null;
+    _tsReturnPicked = null;
+    _tsActiveLeg = 'outbound';
+    syncStickyTransportBar();
+    updateLegSwitcherUI();
 }
 
 function proceedWithTransport() {
-    if (!_tsPicked) return;
+    if (!_tsOutboundPicked) return;
+    if (_tsTripMode === 'split' && !_tsReturnPicked) {
+        _tsActiveLeg = 'return';
+        updateLegSwitcherUI();
+        showToast('Please tap a transport option for your Return journey (or switch to Same Both Ways).');
+        var legEl = document.getElementById('tsLegBar');
+        if (legEl) legEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+    syncStickyTransportBar();
     var budget        = _tripFormData.budget;
     var transportCost = _tsPicked.price;
     var remaining     = budget - transportCost;
@@ -3358,13 +3696,13 @@ function proceedWithTransport() {
         var shortage = minNeeded - remaining;
         document.getElementById('bwMsg').innerText =
             'Your selected transport (' + _tsPicked.name + ') costs ₹' + transportCost.toLocaleString()
-            + ' for ' + persons + ' person(s) both ways. After transport, you have ₹'
+            + ' for ' + persons + ' person(s). After transport, you have ₹'
             + Math.max(0, remaining).toLocaleString()
             + ' left — which is not enough to cover ' + days + ' day(s) of accommodation and food at ' + _tripFormData.dest + '.';
 
         document.getElementById('bwBreakdown').innerHTML =
             '<div class="budget-warn-row"><span class="bw-label">Total Budget</span><span class="bw-val">₹' + budget.toLocaleString() + '</span></div>'
-          + '<div class="budget-warn-row"><span class="bw-label">Transport Cost (both ways)</span><span class="bw-val red">− ₹' + transportCost.toLocaleString() + '</span></div>'
+          + '<div class="budget-warn-row"><span class="bw-label">Transport Cost</span><span class="bw-val red">− ₹' + transportCost.toLocaleString() + '</span></div>'
           + '<div class="budget-warn-row"><span class="bw-label">Remaining Budget</span><span class="bw-val ' + (remaining > 0 ? '' : 'red') + '">₹' + Math.max(0,remaining).toLocaleString() + '</span></div>'
           + '<div class="budget-warn-row"><span class="bw-label">Min. needed for ' + days + ' days</span><span class="bw-val">₹' + minNeeded.toLocaleString() + '</span></div>'
           + '<div class="budget-warn-row"><span class="bw-label">Shortfall</span><span class="bw-val red">₹' + Math.max(0,shortage).toLocaleString() + '</span></div>';
@@ -3650,16 +3988,48 @@ Start with 2-3 bullet points of What Changed, then give full updated Day 1..Day 
     }
 }
 
+var _activeTripId = null;
+
+function renderLiveTripSpendBar() {
+    var wrap = document.getElementById('liveTripSpendWrap');
+    if (!wrap) return;
+    var totalSpent = (expenses || []).reduce(function(s, e) { return s + (Number(e.amount) || 0); }, 0);
+    var availBudget = parseInt((aiTripData && (aiTripData.budget || aiTripData.totalBudget)) || 0, 10);
+    if (!availBudget && totalSpent === 0) {
+        wrap.innerHTML = '';
+        return;
+    }
+    var pct = availBudget > 0 ? Math.min(100, Math.round((totalSpent / availBudget) * 100)) : 0;
+    var over = availBudget > 0 && totalSpent > availBudget;
+    wrap.innerHTML = '<div class="spend-sync-bar">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">'
+        +   '<div style="font-size:12px;font-weight:800;color:#6fd6df;">💸 Live Trip Expenses vs Budget</div>'
+        +   '<div style="display:flex;align-items:center;gap:8px;">'
+        +     '<span style="font-size:12px;font-weight:800;color:' + (over ? '#ff6b6b' : '#00e0be') + ';">₹' + totalSpent.toLocaleString() + (availBudget > 0 ? (' / ₹' + availBudget.toLocaleString() + ' (' + pct + '%)') : '') + '</span>'
+        +     '<button type="button" onclick="openModal(\'expenseModal\')" style="padding:4px 10px;border-radius:8px;border:1px solid rgba(111,214,223,0.35);background:rgba(18,164,178,0.16);color:#6fd6df;font-size:11px;font-weight:700;cursor:pointer;">+ Add Expense</button>'
+        +   '</div>'
+        + '</div>'
+        + '<div class="spend-sync-track"><div class="spend-sync-fill" style="width:' + pct + '%;' + (over ? 'background:#ff6b6b;' : '') + '"></div></div>'
+        + '<div style="font-size:11px;color:#7ab8d4;">' + (over ? ('⚠️ Exceeded trip budget by ₹' + (totalSpent - availBudget).toLocaleString()) : (availBudget > 0 ? ('Remaining for trip: ₹' + Math.max(0, availBudget - totalSpent).toLocaleString()) : 'Track meals, cabs & tickets as you travel')) + '</div>'
+        + '</div>';
+}
+
 async function generateFullPlan(remainingBudget) {
     var t = _tripFormData;
     var dateInfo = parseClientDateInfo(t.travelDate);
+    var outName = _tsOutboundPicked ? _tsOutboundPicked.name : (_tsPicked ? _tsPicked.name : 'Own arrangement');
+    var retName = _tsReturnPicked ? _tsReturnPicked.name : outName;
     aiTripData = {
         source: t.source, dest: t.dest, travelDate: t.travelDate, days: t.days,
-        budget: remainingBudget, style: t.style,
+        budget: remainingBudget, totalBudget: t.budget, style: t.style,
         persons: t.persons, stay: t.stay,
         customNotes: t.customNotes || '',
-        transport: _tsPicked ? _tsPicked.name : 'Own arrangement'
+        transport: _tsPicked ? _tsPicked.name : outName,
+        outboundTransport: outName,
+        returnTransport: retName,
+        transportCost: _tsPicked ? _tsPicked.price : 0
     };
+    _activeTripId = null;
     _rawItineraryText = '';
     _lastReplanNote = '';
     _itineraryHistory = [];
@@ -3687,6 +4057,16 @@ async function generateFullPlan(remainingBudget) {
     document.getElementById("resDestination").innerText = t.dest;
     var resDateEl = document.getElementById("resTravelDate");
     if (resDateEl) resDateEl.innerText = dateInfo ? (dateInfo.dayFull + ', ' + dateInfo.formatted) : (t.travelDate || 'Flexible');
+    var seasonEl = document.getElementById("resSeasonBadge");
+    if (seasonEl) {
+        var sAlert = getTravelDateAlerts(t.travelDate, t.dest);
+        if (sAlert) {
+            seasonEl.innerText = sAlert;
+            seasonEl.style.display = 'inline-flex';
+        } else {
+            seasonEl.style.display = 'none';
+        }
+    }
     document.getElementById("resDays").innerText        = t.days;
     document.getElementById("resPersons").innerText     = t.persons + (t.persons > 1 ? " persons" : " person");
     document.getElementById("resBudget").innerText      = t.budget.toLocaleString();
@@ -3716,6 +4096,7 @@ async function generateFullPlan(remainingBudget) {
         await loadAiTab('itinerary');
         stopStatusCycle();
         showPage("resultPage");
+        renderLiveTripSpendBar();
         loadTripSummary();
     } catch(e) {
         stopStatusCycle();
@@ -3743,7 +4124,8 @@ async function loadAiTab(tab) {
 
     try {
         let text;
-        if (isBackendConnected) {
+        const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+        if (isHttp || isBackendConnected) {
             const resp = await fetch(`${API_BASE}/ai/tab`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -3755,10 +4137,14 @@ async function loadAiTab(tab) {
                     travelDate: aiTripData.travelDate,
                     persons: aiTripData.persons,
                     budget: aiTripData.budget,
+                    totalBudget: aiTripData.totalBudget || aiTripData.budget,
                     style: aiTripData.style,
                     stay: aiTripData.stay,
                     customNotes: aiTripData.customNotes || '',
-                    language: _currentPlanLanguage
+                    language: _currentPlanLanguage,
+                    transport: aiTripData.transport || '',
+                    outboundTransport: aiTripData.outboundTransport || '',
+                    returnTransport: aiTripData.returnTransport || ''
                 })
             });
             const data = await resp.json();
@@ -3787,7 +4173,8 @@ async function loadTripSummary() {
     var t = aiTripData;
     try {
         let s;
-        if (isBackendConnected) {
+        const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+        if (isHttp || isBackendConnected) {
             const resp = await fetch(`${API_BASE}/ai/summary`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -4165,6 +4552,7 @@ async function addExpense() {
     document.getElementById('expName').value = '';
     document.getElementById('expAmount').value = '';
     updateExpenseUI();
+    renderLiveTripSpendBar();
     showToast('Expense Added!');
 }
 
@@ -4181,6 +4569,7 @@ async function deleteExpense(id) {
         } catch(e) {}
     }
     updateExpenseUI();
+    renderLiveTripSpendBar();
 }
 
 function updateExpenseUI() {
@@ -4222,6 +4611,24 @@ function updateExpenseUI() {
     } else {
         document.getElementById('splitSection').style.display = 'none';
     }
+    if (typeof renderLiveTripSpendBar === 'function') renderLiveTripSpendBar();
+}
+
+async function loadExpensesFromBackend() {
+    const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+    if (!isHttp && !isBackendConnected) return;
+    try {
+        var guestParam = currentUser && currentUser.email ? ('?guestId=' + encodeURIComponent(currentUser.email)) : '';
+        const resp = await fetch(`${API_BASE}/expenses${guestParam}`, {
+            headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
+        });
+        const data = await resp.json();
+        if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+            expenses = data.data;
+            localStorage.setItem('st_expenses', JSON.stringify(expenses));
+            updateExpenseUI();
+        }
+    } catch(e) {}
 }
 
 // PACKING LIST
@@ -4410,6 +4817,8 @@ function loadMap() {
 }
 
 // SAVE & SHARE TRIPS WITH BACKEND
+var _savedTripsMap = {};
+
 async function saveCurrentTrip() {
     if (!aiTripData || !aiTripData.dest) {
         showToast('Plan a trip first!');
@@ -4419,31 +4828,32 @@ async function saveCurrentTrip() {
     const tripPayload = {
         sourceCity: aiTripData.source,
         destination: aiTripData.dest,
-        days: aiTripData.days,
-        budget: aiTripData.budget,
-        travelStyle: aiTripData.style,
-        persons: aiTripData.persons,
-        stayPreference: aiTripData.stay,
-        selectedTransport: _tsPicked,
-        summary: {},
+        days: Number(aiTripData.days) || 3,
+        budget: Number(aiTripData.totalBudget || _tripFormData.budget || aiTripData.budget) || 0,
+        travelStyle: aiTripData.style || 'comfort',
+        persons: Number(aiTripData.persons) || 1,
+        stayPreference: aiTripData.stay || 'hotel',
+        travelDate: aiTripData.travelDate || '',
+        customNotes: aiTripData.customNotes || '',
+        language: _currentPlanLanguage || 'English',
+        selectedTransport: _tsOutboundPicked || _tsPicked,
+        returnTransport: _tsReturnPicked || _tsPicked,
+        summary: _currentSummaryData || {},
+        itineraryHtml: _rawItineraryText || '',
         guestId: currentUser ? currentUser.email : 'guest'
     };
 
-    // Save to local storage
-    var trips = JSON.parse(localStorage.getItem('st_saved') || '[]');
-    const localTrip = {
-        id: Date.now(),
-        name: `${aiTripData.source} to ${aiTripData.dest}`,
-        days: aiTripData.days,
-        budget: aiTripData.budget,
-        date: new Date().toLocaleDateString()
+    var savedObj = {
+        _id: 'local_' + Date.now(),
+        id: 'local_' + Date.now(),
+        ...tripPayload,
+        createdAt: new Date().toISOString()
     };
-    trips.unshift(localTrip);
-    localStorage.setItem('st_saved', JSON.stringify(trips.slice(0, 10)));
 
-    if (isBackendConnected) {
+    const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+    if (isHttp || isBackendConnected) {
         try {
-            await fetch(`${API_BASE}/trips`, {
+            const resp = await fetch(`${API_BASE}/trips`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -4451,29 +4861,43 @@ async function saveCurrentTrip() {
                 },
                 body: JSON.stringify(tripPayload)
             });
+            const resData = await resp.json();
+            if (resData.success && resData.data) {
+                savedObj = { ...savedObj, ...resData.data, id: resData.data._id };
+                _activeTripId = resData.data._id;
+            }
         } catch(e) {}
     }
 
+    var trips = JSON.parse(localStorage.getItem('st_saved') || '[]');
+    trips.unshift({
+        ...savedObj,
+        name: `${aiTripData.source} to ${aiTripData.dest}`,
+        date: new Date().toLocaleDateString()
+    });
+    localStorage.setItem('st_saved', JSON.stringify(trips.slice(0, 15)));
+
     loadSavedTrips();
     document.getElementById('shareOptions').style.display = 'grid';
-    showToast('Trip saved to database!');
+    showToast('Trip saved with full itinerary & summary!');
 }
 
 async function loadSavedTrips() {
     let trips = [];
+    const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
 
-    if (isBackendConnected) {
+    if (isHttp || isBackendConnected) {
         try {
-            const resp = await fetch(`${API_BASE}/trips`, {
+            var guestQ = currentUser && currentUser.email ? ('?guestId=' + encodeURIComponent(currentUser.email)) : '';
+            const resp = await fetch(`${API_BASE}/trips${guestQ}`, {
                 headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
             });
             const data = await resp.json();
-            if (data.success && data.data) {
+            if (data.success && Array.isArray(data.data)) {
                 trips = data.data.map(t => ({
+                    ...t,
                     id: t._id,
                     name: `${t.sourceCity} to ${t.destination}`,
-                    days: t.days,
-                    budget: t.budget,
                     date: new Date(t.createdAt).toLocaleDateString()
                 }));
             }
@@ -4484,20 +4908,142 @@ async function loadSavedTrips() {
         trips = JSON.parse(localStorage.getItem('st_saved') || '[]');
     }
 
+    _savedTripsMap = {};
+    trips.forEach(function(t) {
+        _savedTripsMap[String(t.id || t._id)] = t;
+    });
+
     document.getElementById('savedTripsList').innerHTML = trips.length
-        ? trips.map(t => `
-            <div class="saved-trip-item">
+        ? trips.map(t => {
+            var tid = String(t.id || t._id);
+            var hasPlan = Boolean(t.itineraryHtml || (t.summary && Object.keys(t.summary).length));
+            return `
+            <div class="saved-trip-item" style="cursor:pointer;" onclick="openSavedTrip('${esc(tid)}')">
                 <div style="font-size:22px;">✈️</div>
                 <div class="saved-trip-info">
                     <div class="saved-trip-name">${esc(t.name)}</div>
-                    <div class="saved-trip-meta">${t.days} days - ₹${parseInt(t.budget).toLocaleString()} - ${t.date}</div>
+                    <div class="saved-trip-meta">${t.days} days · ₹${parseInt(t.budget || 0).toLocaleString()} ${t.travelDate ? ('· 📅 ' + esc(t.travelDate)) : ('· ' + esc(t.date || ''))}</div>
                 </div>
-                <button class="saved-trip-del" onclick="delTrip('${t.id}')">✕</button>
-            </div>
-        `).join('')
-        : '<div style="color:#7ab8d4;text-align:center;padding:16px;font-size:13px;">No saved trips</div>';
+                <button type="button" class="saved-trip-open" onclick="event.stopPropagation(); openSavedTrip('${esc(tid)}')">${hasPlan ? 'Open ➔' : 'Load ➔'}</button>
+                <button type="button" class="saved-trip-del" onclick="event.stopPropagation(); delTrip('${esc(tid)}')">✕</button>
+            </div>`;
+        }).join('')
+        : '<div style="color:#7ab8d4;text-align:center;padding:16px;font-size:13px;">No saved trips yet</div>';
 
     if (trips.length > 0) document.getElementById('shareOptions').style.display = 'grid';
+}
+
+function openSavedTrip(id) {
+    var trip = _savedTripsMap[String(id)];
+    if (!trip) return;
+    closeModal('saveModal');
+
+    var src = trip.sourceCity || '';
+    var dst = trip.destination || '';
+    var tDate = trip.travelDate || '';
+    var dateInfo = parseClientDateInfo(tDate);
+
+    _activeTripId = String(trip._id || trip.id);
+    _tripFormData = {
+        source: src,
+        dest: dst,
+        travelDate: tDate,
+        days: trip.days || 3,
+        budget: Number(trip.budget) || 0,
+        style: trip.travelStyle || 'comfort',
+        persons: Number(trip.persons) || 1,
+        stay: trip.stayPreference || 'hotel',
+        customNotes: trip.customNotes || ''
+    };
+    _tsOutboundPicked = trip.selectedTransport || null;
+    _tsReturnPicked = trip.returnTransport || trip.selectedTransport || null;
+    _tsPicked = trip.selectedTransport || null;
+
+    var outName = (_tsOutboundPicked && _tsOutboundPicked.name) || 'Planned transport';
+    var retName = (_tsReturnPicked && _tsReturnPicked.name) || outName;
+    var tCost = (_tsPicked && _tsPicked.price) || 0;
+
+    aiTripData = {
+        source: src,
+        dest: dst,
+        travelDate: tDate,
+        days: _tripFormData.days,
+        budget: Math.max(0, _tripFormData.budget - tCost),
+        totalBudget: _tripFormData.budget,
+        style: _tripFormData.style,
+        persons: _tripFormData.persons,
+        stay: _tripFormData.stay,
+        customNotes: _tripFormData.customNotes,
+        transport: outName,
+        outboundTransport: outName,
+        returnTransport: retName,
+        transportCost: tCost
+    };
+
+    var styleLabels = {
+        budget:'🎒 Budget Backpacker', comfort:'😊 Comfort Traveller',
+        luxury:'💎 Luxury Explorer', family:'👨‍👩‍👧 Family Trip',
+        adventure:'🧗 Adventure Seeker', spiritual:'🙏 Spiritual Journey'
+    };
+
+    document.getElementById("resSource").innerText      = src;
+    document.getElementById("resDestination").innerText = dst;
+    var resDateEl = document.getElementById("resTravelDate");
+    if (resDateEl) resDateEl.innerText = dateInfo ? (dateInfo.dayFull + ', ' + dateInfo.formatted) : (tDate || 'Flexible');
+    var seasonEl = document.getElementById("resSeasonBadge");
+    if (seasonEl) {
+        var sAlert = getTravelDateAlerts(tDate, dst);
+        if (sAlert) { seasonEl.innerText = sAlert; seasonEl.style.display = 'inline-flex'; }
+        else seasonEl.style.display = 'none';
+    }
+    document.getElementById("resDays").innerText        = _tripFormData.days;
+    document.getElementById("resPersons").innerText     = _tripFormData.persons + (_tripFormData.persons > 1 ? " persons" : " person");
+    document.getElementById("resBudget").innerText      = _tripFormData.budget.toLocaleString();
+    document.getElementById("resStyle").innerText       = styleLabels[_tripFormData.style] || _tripFormData.style;
+    document.getElementById("resStay").innerText        = _tripFormData.stay === 'relative' ? "🏠 Relative's House (Free)" : "🏨 Hotel";
+    document.getElementById("resStay").style.color      = _tripFormData.stay === 'relative' ? "#00c4a7" : "#fff";
+
+    _currentPlanLanguage = trip.language || 'English';
+    _rawItineraryText = trip.itineraryHtml || '';
+    _rawTabText = { itinerary: _rawItineraryText };
+    if (_currentPlanLanguage === 'English') {
+        _englishTabCache = { itinerary: _rawItineraryText };
+    }
+    _currentSummaryData = (trip.summary && Object.keys(trip.summary).length > 0) ? trip.summary : null;
+    if (_currentPlanLanguage === 'English' && _currentSummaryData) {
+        _englishSummaryCache = _currentSummaryData;
+    }
+
+    ['itinerary','hotels','transport','food','budget'].forEach(function(tab) {
+        var sec = document.getElementById('section-' + tab);
+        sec.dataset.aiLoaded = 'false';
+        sec.innerHTML = '<div class="tab-loading"><div class="mini-loader"></div> Loading...</div>';
+        document.getElementById('tab-' + tab).classList.remove('active');
+        sec.classList.remove('open');
+    });
+    document.getElementById('tab-itinerary').classList.add('active');
+    document.getElementById('section-itinerary').classList.add('open');
+    var replanWrap = document.getElementById('replanPanelWrap');
+    if (replanWrap) replanWrap.style.display = 'block';
+
+    showPage("resultPage");
+    renderLiveTripSpendBar();
+
+    if (_rawItineraryText) {
+        var itSec = document.getElementById('section-itinerary');
+        itSec.innerHTML = renderItineraryWithHighlights(_rawItineraryText);
+        itSec.dataset.aiLoaded = 'true';
+    } else {
+        loadAiTab('itinerary');
+    }
+
+    if (_currentSummaryData) {
+        renderTripSummary(_currentSummaryData);
+    } else {
+        loadTripSummary();
+    }
+
+    showToast('Opened saved trip: ' + src + ' ➔ ' + dst);
 }
 
 async function delTrip(id) {
@@ -4511,40 +5057,89 @@ async function delTrip(id) {
     }
 
     var localTrips = JSON.parse(localStorage.getItem('st_saved') || '[]');
-    localTrips = localTrips.filter(t => t.id != id);
+    localTrips = localTrips.filter(t => (t.id != id && t._id != id));
     localStorage.setItem('st_saved', JSON.stringify(localTrips));
 
     loadSavedTrips();
     showToast('Trip removed');
 }
 
+function buildFullShareText() {
+    if (!aiTripData || !aiTripData.dest) return '';
+    var dateInfo = parseClientDateInfo(aiTripData.travelDate);
+    var dtStr = dateInfo ? (dateInfo.dayFull + ', ' + dateInfo.formatted) : (aiTripData.travelDate || 'Flexible');
+    var transitStr = (aiTripData.outboundTransport && aiTripData.returnTransport && aiTripData.outboundTransport !== aiTripData.returnTransport)
+        ? ('Going: ' + aiTripData.outboundTransport + ' | Return: ' + aiTripData.returnTransport)
+        : (aiTripData.transport || 'Planned transport');
+
+    var lines = [
+        '✈️ SmartTour Trip Plan: ' + aiTripData.source + ' ➔ ' + aiTripData.dest,
+        '📅 Travel Date: ' + dtStr + ' · ' + aiTripData.days + ' Days · ' + (aiTripData.persons || 1) + ' Person(s)',
+        '💰 Budget: ₹' + parseInt(aiTripData.totalBudget || aiTripData.budget || 0).toLocaleString(),
+        '🚆 Transport: ' + transitStr
+    ];
+    if (_currentSummaryData) {
+        if (_currentSummaryData.grand_total) lines.push('💎 Estimated Total: ' + _currentSummaryData.grand_total);
+        if (_currentSummaryData.must_carry) lines.push('🎒 Must Carry: ' + _currentSummaryData.must_carry);
+    }
+    var rawItin = _rawItineraryText || (document.getElementById('section-itinerary') ? document.getElementById('section-itinerary').innerText : '');
+    if (rawItin) {
+        lines.push('', '--- DAY PLAN ---', rawItin.slice(0, 2500));
+    }
+    return lines.join('\n');
+}
+
 function shareWhatsApp() {
-    if (!aiTripData || !aiTripData.dest) return;
-    var dt = aiTripData.travelDate ? (' on ' + aiTripData.travelDate) : '';
-    var msg = `${aiTripData.source} to ${aiTripData.dest}${dt} - ${aiTripData.days} days - ₹${parseInt(aiTripData.budget).toLocaleString()} - Planned with SmartTour`;
+    var msg = buildFullShareText();
+    if (!msg) return;
     window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
 }
 function shareCopy() {
-    if (!aiTripData || !aiTripData.dest) return;
-    var dt = aiTripData.travelDate ? (' | ' + aiTripData.travelDate) : '';
-    navigator.clipboard.writeText(`${aiTripData.source} to ${aiTripData.dest}${dt} | ${aiTripData.days} days | ₹${parseInt(aiTripData.budget).toLocaleString()}`);
-    showToast('Copied to clipboard!');
+    var msg = buildFullShareText();
+    if (!msg) return;
+    navigator.clipboard.writeText(msg);
+    showToast('Full itinerary copied to clipboard!');
 }
 function shareEmail() {
-    if (!aiTripData || !aiTripData.dest) return;
-    var dt = aiTripData.travelDate ? ('%0ATravel Date: ' + aiTripData.travelDate) : '';
-    window.open(`mailto:?subject=My Trip: ${aiTripData.source} to ${aiTripData.dest}&body=Trip from ${aiTripData.source} to ${aiTripData.dest}${dt}%0ADays: ${aiTripData.days}%0ABudget: ₹${parseInt(aiTripData.budget).toLocaleString()}`);
+    var msg = buildFullShareText();
+    if (!msg) return;
+    window.open(`mailto:?subject=${encodeURIComponent('My SmartTour Trip: ' + aiTripData.source + ' to ' + aiTripData.dest)}&body=${encodeURIComponent(msg)}`);
 }
 function printTripPlan() {
     if (!aiTripData || !aiTripData.dest) { showToast('Plan a trip first!'); return; }
     var win = window.open('', '_blank');
-    var itin = document.getElementById('section-itinerary') ? document.getElementById('section-itinerary').innerText : '';
-    var summ = document.getElementById('tripSummaryBody') ? document.getElementById('tripSummaryBody').innerText : '';
-    var content = `<html><head><meta charset="UTF-8"><title>SmartTour Itinerary</title><style>body{font-family:Arial,sans-serif;max-width:800px;margin:40px auto;color:#222;line-height:1.7}h1{color:#12a4b2}h2{color:#00796b}.info{background:#f0f9ff;padding:14px;border-radius:8px;margin-bottom:18px}pre{white-space:pre-wrap;font-family:inherit}</style></head><body>`
-        + `<h1>SmartTour Trip Plan</h1>`
-        + `<div class="info"><b>From:</b> ${aiTripData.source} to ${aiTripData.dest}<br><b>Travel Date:</b> ${aiTripData.travelDate || new Date().toLocaleDateString()} | <b>Days:</b> ${aiTripData.days} | <b>Budget:</b> ₹${parseInt(aiTripData.budget).toLocaleString()}</div>`
-        + `<h2>Trip Summary</h2><pre>${summ}</pre>`
-        + `<h2>Itinerary</h2><pre>${itin}</pre>`
+    var itinHtml = document.getElementById('section-itinerary') ? document.getElementById('section-itinerary').innerHTML : '';
+    var s = _currentSummaryData || {};
+    var dateInfo = parseClientDateInfo(aiTripData.travelDate);
+    var dtStr = dateInfo ? (dateInfo.dayFull + ', ' + dateInfo.formatted) : (aiTripData.travelDate || new Date().toLocaleDateString());
+    var transitStr = (aiTripData.outboundTransport && aiTripData.returnTransport && aiTripData.outboundTransport !== aiTripData.returnTransport)
+        ? ('<b>Going:</b> ' + esc(aiTripData.outboundTransport) + ' &nbsp;|&nbsp; <b>Return:</b> ' + esc(aiTripData.returnTransport))
+        : ('<b>Transport:</b> ' + esc(aiTripData.transport || 'Own arrangement'));
+
+    var content = `<html><head><meta charset="UTF-8"><title>SmartTour Itinerary - ${esc(aiTripData.dest)}</title><style>
+        body{font-family:'Segoe UI',Arial,sans-serif;max-width:820px;margin:28px auto;padding:0 18px;color:#1b2a38;line-height:1.6}
+        .hdr{background:linear-gradient(135deg,#0e6b73,#12a4b2);color:#fff;padding:22px 26px;border-radius:16px;margin-bottom:20px}
+        .hdr h1{margin:0 0 6px;font-size:26px}
+        .hdr p{margin:0;opacity:.92;font-size:14px}
+        .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
+        .kpi{background:#f2f8fb;border:1px solid #d5e8f0;border-left:4px solid #12a4b2;border-radius:10px;padding:10px 14px;font-size:13px}
+        .kpi b{display:block;font-size:11px;text-transform:uppercase;color:#0e6b73;margin-bottom:3px}
+        .day-block{border:1px solid #d5e8f0;border-left:4px solid #0e6b73;border-radius:12px;padding:14px 16px;margin-bottom:14px;page-break-inside:avoid}
+        .day-card-head{font-weight:700;font-size:16px;margin-bottom:8px;color:#0e6b73}
+        .day-num-pill{background:#0e6b73;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;margin-right:8px}
+        .custom-highlight-item{background:#fff8db;border-left:4px solid #f5a524;padding:8px 10px;border-radius:8px;margin:6px 0}
+        .custom-tag-badge{background:#f5a524;color:#111;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;margin-right:6px}
+        .trow{display:flex;gap:10px;padding:5px 0;border-bottom:1px dashed #e2eef2}
+        @media print { .no-print{display:none} }
+    </style></head><body>`
+        + `<div class="hdr"><h1>✈️ ${esc(aiTripData.source)} ➔ ${esc(aiTripData.dest)}</h1><p>📅 ${esc(dtStr)} &nbsp;|&nbsp; ⏱️ ${esc(aiTripData.days)} Days &nbsp;|&nbsp; 👥 ${esc(aiTripData.persons || 1)} Person(s) &nbsp;|&nbsp; 💰 Budget: ₹${parseInt(aiTripData.totalBudget || aiTripData.budget || 0).toLocaleString()}</p><p style="margin-top:6px;">🚆 ${transitStr}</p></div>`
+        + (s.grand_total ? `<div class="kpis">
+            <div class="kpi"><b>Travel Cost</b>${esc(s.travel_cost || 'N/A')}</div>
+            <div class="kpi"><b>Stay Cost</b>${esc(s.hotel_cost || 'N/A')}</div>
+            <div class="kpi"><b>Food &amp; Activities</b>${esc(s.food_activities || 'N/A')}</div>
+            <div class="kpi"><b>Grand Total &amp; Balance</b>${esc(s.grand_total || '')} (${esc(s.balance_left || '')})</div>
+          </div>` : '')
+        + `<h2 style="color:#0e6b73;">📅 Day-by-Day Itinerary</h2>` + itinHtml
         + `</body></html>`;
     win.document.write(content);
     win.document.close();
@@ -4570,6 +5165,7 @@ window.addEventListener('DOMContentLoaded', async function() {
     if (authToken && currentUser) {
         updateProfileUI();
         showFabs();
+        loadExpensesFromBackend();
         showPage("dashboardPage");
     } else {
         updateProfileUI();

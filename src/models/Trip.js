@@ -48,6 +48,22 @@ const tripSchema = new mongoose.Schema(
       type: Object,
       default: null,
     },
+    returnTransport: {
+      type: Object,
+      default: null,
+    },
+    travelDate: {
+      type: String,
+      default: '',
+    },
+    customNotes: {
+      type: String,
+      default: '',
+    },
+    language: {
+      type: String,
+      default: 'English',
+    },
     summary: {
       type: Object,
       default: {},

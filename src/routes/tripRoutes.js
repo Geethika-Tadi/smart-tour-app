@@ -1,12 +1,16 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const Trip = require('../models/Trip');
 const { optionalAuth } = require('../middleware/auth');
 const { checkDbStatus } = require('../config/db');
+const {
+  listLocalTrips,
+  findLocalTripById,
+  saveLocalTrip,
+  deleteLocalTrip,
+} = require('../services/localTripExpenseStore');
 
 const router = express.Router();
-
-// Memory store fallback if DB is not connected
-let memoryTrips = [];
 
 // @route   GET /api/trips
 // @desc    Get saved trips (filtered by user or guestId)
@@ -14,32 +18,35 @@ let memoryTrips = [];
 router.get('/', optionalAuth, async (req, res, next) => {
   try {
     const { guestId } = req.query;
+    const userEmail = req.user && req.user.email ? req.user.email : guestId;
+    const isRealObjectId = req.user && mongoose.Types.ObjectId.isValid(String(req.user._id || req.user.id || ''));
 
     if (checkDbStatus()) {
       let query = {};
-      if (req.user) {
-        query.user = req.user._id;
-      } else if (guestId) {
-        query.guestId = guestId;
+      if (isRealObjectId && userEmail) {
+        query = { $or: [{ user: req.user._id }, { guestId: userEmail }] };
+      } else if (isRealObjectId) {
+        query = { user: req.user._id };
+      } else if (userEmail) {
+        query = { guestId: userEmail };
       }
 
-      const trips = await Trip.find(query).sort({ createdAt: -1 }).limit(20);
+      const trips = await Trip.find(query).sort({ createdAt: -1 }).limit(25);
       return res.status(200).json({ success: true, count: trips.length, data: trips });
     }
 
-    // Memory fallback
-    let filtered = memoryTrips;
-    if (guestId) {
-      filtered = memoryTrips.filter((t) => t.guestId === guestId);
-    }
-    res.status(200).json({ success: true, count: filtered.length, data: filtered });
+    const trips = listLocalTrips({
+      userId: req.user ? (req.user._id || req.user.id) : null,
+      guestId: userEmail || null,
+    });
+    res.status(200).json({ success: true, count: trips.length, data: trips });
   } catch (error) {
     next(error);
   }
 });
 
 // @route   POST /api/trips
-// @desc    Save a new trip itinerary
+// @desc    Save a new trip itinerary (with full summary, transport, dates, & notes)
 // @access  Public / Optional Auth
 router.post('/', optionalAuth, async (req, res, next) => {
   try {
@@ -52,21 +59,29 @@ router.post('/', optionalAuth, async (req, res, next) => {
       persons,
       stayPreference,
       selectedTransport,
+      returnTransport,
+      travelDate,
+      customNotes,
+      language,
       summary,
       itineraryHtml,
       guestId,
     } = req.body;
 
-    if (!sourceCity || !destination || !days || !budget) {
+    if (!sourceCity || !destination || !days || budget === undefined) {
       return res.status(400).json({
         success: false,
         message: 'Please provide sourceCity, destination, days, and budget',
       });
     }
 
+    const rawUserId = req.user ? (req.user._id || req.user.id) : null;
+    const validDbUserId = rawUserId && mongoose.Types.ObjectId.isValid(String(rawUserId)) ? rawUserId : undefined;
+    const resolvedGuestId = guestId || (req.user && req.user.email) || 'guest_default';
+
     const tripData = {
-      user: req.user ? req.user._id : undefined,
-      guestId: guestId || 'guest_default',
+      user: validDbUserId,
+      guestId: resolvedGuestId,
       sourceCity,
       destination,
       days: Number(days),
@@ -75,6 +90,10 @@ router.post('/', optionalAuth, async (req, res, next) => {
       persons: Number(persons) || 1,
       stayPreference: stayPreference || 'hotel',
       selectedTransport: selectedTransport || null,
+      returnTransport: returnTransport || null,
+      travelDate: travelDate || '',
+      customNotes: customNotes || '',
+      language: language || 'English',
       summary: summary || {},
       itineraryHtml: itineraryHtml || '',
     };
@@ -84,14 +103,11 @@ router.post('/', optionalAuth, async (req, res, next) => {
       return res.status(201).json({ success: true, data: trip });
     }
 
-    // Memory fallback
-    const mockTrip = {
-      _id: 'trip_' + Date.now(),
+    const saved = saveLocalTrip({
       ...tripData,
-      createdAt: new Date().toISOString(),
-    };
-    memoryTrips.unshift(mockTrip);
-    res.status(201).json({ success: true, data: mockTrip });
+      user: rawUserId ? String(rawUserId) : undefined,
+    });
+    res.status(201).json({ success: true, data: saved });
   } catch (error) {
     next(error);
   }
@@ -102,7 +118,7 @@ router.post('/', optionalAuth, async (req, res, next) => {
 // @access  Public / Optional Auth
 router.get('/:id', optionalAuth, async (req, res, next) => {
   try {
-    if (checkDbStatus()) {
+    if (checkDbStatus() && mongoose.Types.ObjectId.isValid(req.params.id)) {
       const trip = await Trip.findById(req.params.id);
       if (!trip) {
         return res.status(404).json({ success: false, message: 'Trip not found' });
@@ -110,7 +126,7 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
       return res.status(200).json({ success: true, data: trip });
     }
 
-    const trip = memoryTrips.find((t) => t._id === req.params.id);
+    const trip = findLocalTripById(req.params.id);
     if (!trip) {
       return res.status(404).json({ success: false, message: 'Trip not found' });
     }
@@ -125,7 +141,7 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
 // @access  Public / Optional Auth
 router.delete('/:id', optionalAuth, async (req, res, next) => {
   try {
-    if (checkDbStatus()) {
+    if (checkDbStatus() && mongoose.Types.ObjectId.isValid(req.params.id)) {
       const trip = await Trip.findById(req.params.id);
       if (!trip) {
         return res.status(404).json({ success: false, message: 'Trip not found' });
@@ -134,8 +150,8 @@ router.delete('/:id', optionalAuth, async (req, res, next) => {
       return res.status(200).json({ success: true, message: 'Trip deleted successfully' });
     }
 
-    memoryTrips = memoryTrips.filter((t) => t._id !== req.params.id);
-    res.status(200).json({ success: true, message: 'Trip deleted from local session' });
+    deleteLocalTrip(req.params.id);
+    res.status(200).json({ success: true, message: 'Trip deleted from saved trips' });
   } catch (error) {
     next(error);
   }

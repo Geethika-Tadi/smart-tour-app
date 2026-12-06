@@ -209,20 +209,37 @@ router.post('/transport', async (req, res, next) => {
     // 1. Check Real Transit Registry for pre-indexed genuine IRCTC & DGCA routes
     const registeredTransit = findRealTransit(source, dest);
     if (registeredTransit) {
-      const enrichedRegTrains = enrichTrainsForDate(registeredTransit.trains || [], dateInfo)
-        .map((t, i) => formatTrainCard(t, i));
+      const liveMap = new Map();
+      (allTrainsData.trains || []).forEach(t => {
+        if (t && t.trainNo) liveMap.set(String(t.trainNo).trim(), t);
+      });
+
+      let mergedRegTrains = [];
+      if (allTrainsData.dataSource === 'erail_live' && allTrainsData.trains && allTrainsData.trains.length > 0) {
+        const runningReg = allTrainsData.trains.filter(t => (!dateInfo || t.runsOnDate) && !t.isSpecial);
+        const pool = runningReg.length > 0 ? runningReg.slice(0, 6) : allTrainsData.trains.slice(0, 6);
+        mergedRegTrains = pool.map((t, i) => formatTrainCard(t, i));
+      } else {
+        const synced = (registeredTransit.trains || []).map(rt => {
+          const liveMatch = rt.trainNo ? liveMap.get(String(rt.trainNo).trim()) : null;
+          return liveMatch ? { ...rt, ...liveMatch, tag: rt.tag } : rt;
+        });
+        mergedRegTrains = enrichTrainsForDate(synced, dateInfo).map((t, i) => formatTrainCard(t, i));
+      }
 
       return res.status(200).json({
         success: true,
-        source: 'Real Transit Registry (IRCTC & DGCA Official Data)',
+        source: allTrainsData.dataSource === 'erail_live'
+          ? 'Live IRCTC / eRail Fares & Verified DGCA Data'
+          : 'Real Transit Registry (IRCTC & DGCA Official Data)',
         data: {
           ...registeredTransit,
-          trains: enrichedRegTrains,
+          trains: mergedRegTrains,
           specialTrains: specialTrainCards,
           allTrains: allTrainsData.trains || [],
           travelDate: dateInfo ? dateInfo.date : null,
           travelDateInfo: dateInfo,
-          runningTrainsCount: allTrainsData.runningTrainsCount || enrichedRegTrains.filter(t => t.runsOnDate).length,
+          runningTrainsCount: allTrainsData.runningTrainsCount || mergedRegTrains.filter(t => t.runsOnDate).length,
           irctcSearchUrl: allTrainsData.irctcSearchUrl,
           confirmTktUrl: allTrainsData.confirmTktUrl,
           fromStation: allTrainsData.fromStation,
@@ -306,9 +323,12 @@ router.post('/transport', async (req, res, next) => {
 // @desc    Generate content for specific AI tabs (itinerary, hotels, food, budget)
 router.post('/tab', async (req, res, next) => {
   try {
-    const { tab, source, dest, days, persons, budget, style, stay, travelDate, date, customNotes, language } = req.body;
+    const { tab, source, dest, days, persons, budget, style, stay, travelDate, date, customNotes, language, transport, outboundTransport, returnTransport, totalBudget } = req.body;
     const dateInfo = parseTravelDateInfo(travelDate || date || null);
     const dateStr = dateInfo ? ` | Start Date: ${dateInfo.formatted} (${dateInfo.dayFull})` : '';
+    const transitStr = (outboundTransport && returnTransport && outboundTransport !== returnTransport)
+      ? ` | Going Transport: ${outboundTransport} | Return Transport: ${returnTransport}`
+      : (transport ? ` | Selected Transport (Both Ways): ${transport}` : '');
     const targetLang = typeof language === 'string' && language.trim() ? language.trim().slice(0, 60) : 'English';
     const langInstruction = targetLang.toLowerCase() !== 'english'
       ? `\n\nLANGUAGE REQUIREMENT: Write your entire response naturally in ${targetLang} (keep ₹ amounts, place names, and always keep the exact "Day 1", "Day 2", ... "Day N" prefix at the start of each day header so every day stays numbered cleanly).`
@@ -320,7 +340,7 @@ router.post('/tab', async (req, res, next) => {
         : 'The traveller wants hotel/guesthouse accommodation.';
 
     const { numDays, headers: dayHeaders } = buildExactDayScheduleList(days, dateInfo);
-    const ctx = `From: ${source} | To: ${dest} | Exact Duration: ${numDays} Days (${Math.max(1, numDays - 1)} hotel nights if hotel stay)${dateStr} | Persons: ${persons} | Budget: ₹${Number(budget).toLocaleString()} (₹${Math.round(budget / (persons || 1)).toLocaleString()}/person) | Style: ${style} | ${stayNote}`;
+    const ctx = `From: ${source} | To: ${dest} | Exact Duration: ${numDays} Days (${Math.max(1, numDays - 1)} hotel nights if hotel stay)${dateStr}${transitStr} | Persons: ${persons} | Remaining Budget after transit: ₹${Number(budget).toLocaleString()}${totalBudget ? ` (Total Budget: ₹${Number(totalBudget).toLocaleString()})` : ''} | Style: ${style} | ${stayNote}`;
 
     const itineraryDateInstruction = `STRICT DAY COUNT REQUIREMENT: You MUST create EVERY SINGLE DAY from Day 1 through Day ${numDays} as ${numDays} separate sections using these exact headers:\n- ${dayHeaders.join('\n- ')}\nNEVER skip Day ${numDays}, NEVER stop at Day ${Math.max(1, numDays - 1)}, and NEVER merge two days together.`;
 
@@ -427,12 +447,17 @@ router.post('/replan', async (req, res, next) => {
 // @desc    Generate financial trip summary card
 router.post('/summary', async (req, res, next) => {
   try {
-    const { source, dest, days, persons, budget, style, stay, travelDate, date, language } = req.body;
+    const { source, dest, days, persons, budget, totalBudget, style, stay, travelDate, date, language, transport, outboundTransport, returnTransport, transportCost } = req.body;
     const dateInfo = parseTravelDateInfo(travelDate || date || null);
     const dateStr = dateInfo ? ` | Start Date: ${dateInfo.formatted} (${dateInfo.dayFull})` : '';
     const targetLang = typeof language === 'string' && language.trim() ? language.trim().slice(0, 60) : 'English';
     const numDays = Math.max(1, parseInt(days, 10) || 1);
     const numNights = Math.max(1, numDays - 1);
+    const overallBudget = Number(totalBudget || budget || 0);
+    const knownTravelCost = Number(transportCost || 0);
+    const transitSummary = (outboundTransport && returnTransport && outboundTransport !== returnTransport)
+      ? `Outbound: ${outboundTransport} | Return: ${returnTransport}`
+      : (transport || 'Selected transport');
     const stayNote =
       stay === 'relative'
         ? "staying at relative's house (hotel cost = ₹0)"
@@ -440,15 +465,15 @@ router.post('/summary', async (req, res, next) => {
 
     const prompt =
       `You are a travel finance expert. Generate a Trip Summary for this exact ${numDays}-day trip:\n` +
-      `From: ${source} → ${dest} | Exact Trip Length: ${numDays} full days (${numNights} nights)${dateStr} | Persons: ${persons} | Total Budget: ₹${Number(budget).toLocaleString()} | Style: ${style} | ${stayNote}\n\n` +
-      `IMPORTANT: Clearly reflect ALL ${numDays} days in food_activities (do NOT calculate for ${numNights} days when the trip is ${numDays} days!). Hotel nights = ${numNights} nights if staying in a hotel.\n` +
+      `From: ${source} → ${dest} | Exact Trip Length: ${numDays} full days (${numNights} nights)${dateStr} | Persons: ${persons} | Total Trip Budget: ₹${overallBudget.toLocaleString()} | Transport: ${transitSummary}${knownTravelCost > 0 ? ` (Confirmed Ticket Total: ₹${knownTravelCost.toLocaleString()})` : ''} | Style: ${style} | ${stayNote}\n\n` +
+      `IMPORTANT: Clearly reflect ALL ${numDays} days in food_activities (do NOT calculate for ${numNights} days when the trip is ${numDays} days!). Hotel nights = ${numNights} nights if staying in a hotel.${knownTravelCost > 0 ? ` Use the confirmed ₹${knownTravelCost.toLocaleString()} for travel_cost and calculate grand_total & balance_left out of Total Budget ₹${overallBudget.toLocaleString()} accurately.` : ''}\n` +
       `Return ONLY a valid JSON object (no markdown, no backticks) with exactly these 8 keys:\n` +
       `{\n` +
-      `  "travel_cost": "e.g. Rs.XXXX (Bus/Train/Flight for ${persons} persons)",\n` +
+      `  "travel_cost": "${knownTravelCost > 0 ? `Rs.${knownTravelCost.toLocaleString()} (${transitSummary})` : `e.g. Rs.XXXX (${transitSummary} for ${persons} persons)`}",\n` +
       `  "hotel_cost": "e.g. Rs.XXXX (${numNights} nights at hotel for ${numDays}-day trip)" or "Rs.0 (Staying at relative's house)",\n` +
       `  "food_activities": "e.g. Rs.XXXX (All meals + entry tickets for ${persons} persons across all ${numDays} days)",\n` +
       `  "grand_total": "Rs.XXXX",\n` +
-      `  "balance_left": "Rs.XXXX (Reserve for emergencies or extra shopping)" — subtract grand_total from budget,\n` +
+      `  "balance_left": "Rs.XXXX (Reserve for emergencies or extra shopping)" — subtract grand_total from total budget ₹${overallBudget.toLocaleString()},\n` +
       `  "must_carry": "Comma-separated practical items to carry",\n` +
       `  "best_time": "Best months to visit ${dest} with weather note",\n` +
       `  "money_tip": "2-3 practical money-saving tips specific to ${dest}"\n` +
