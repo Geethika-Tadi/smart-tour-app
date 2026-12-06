@@ -1120,7 +1120,7 @@ html.t-light #replanFab,html.t-light .rp-btn,html.t-light #replanBtn,html.t-ligh
         <div id="loginFormSection">
             <div style="font-size:12px;color:#6fd6df;font-weight:700;margin-bottom:8px;text-align:left;">Existing User Login:</div>
             <input type="email" id="loginEmail" placeholder="Registered Email address" autocomplete="email">
-            <input type="password" id="loginPassword" placeholder="Your Password" autocomplete="current-password">
+            <input type="password" id="loginPassword" placeholder="Your Password" autocomplete="current-password" onkeydown="if(event.key==='Enter') submitLoginAction()">
             <button class="btn-primary" id="loginBtn" onclick="submitLoginAction()" style="margin-top:6px;font-size:15px;font-weight:800;">
                 Login →
             </button>
@@ -1135,7 +1135,7 @@ html.t-light #replanFab,html.t-light .rp-btn,html.t-light #replanBtn,html.t-ligh
             <input type="text" id="regName" placeholder="Full Name (e.g. Geethika Tadi)" autocomplete="name">
             <input type="email" id="regEmail" placeholder="Your Email address" autocomplete="email">
             <input type="password" id="regPassword" placeholder="Create Password (min 4 chars)" autocomplete="new-password">
-            <input type="password" id="regConfirmPassword" placeholder="Confirm Password" autocomplete="new-password">
+            <input type="password" id="regConfirmPassword" placeholder="Confirm Password" autocomplete="new-password" onkeydown="if(event.key==='Enter') submitSignInAction()">
             <button class="btn-primary" id="regBtn" onclick="submitSignInAction()" style="margin-top:6px;font-size:15px;font-weight:800;">
                 Sign In / Register →
             </button>
@@ -2078,9 +2078,15 @@ function handleLogout() {
     currentUser = null;
     localStorage.removeItem('st_token');
     localStorage.removeItem('st_user');
+    ['loginPassword', 'regPassword', 'regConfirmPassword'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.value = '';
+    });
     toggleProfileDropdown(false);
     updateProfileUI();
-    document.getElementById('fabGroup').style.display = 'none';
+    var fab = document.getElementById('fabGroup');
+    if (fab) fab.style.display = 'none';
+    switchAuthMode('login');
     showToast("You have been signed out.");
     showPage("loginPage");
 }
@@ -2144,29 +2150,53 @@ function switchAuthTab(tab) {
     switchAuthMode(tab === 'signup' ? 'signin' : 'login');
 }
 
-// 1. LOGIN BUTTON (For Old / Existing Users - Checks saved password and logs in directly)
+function markBackendOnline() {
+    isBackendConnected = true;
+    var dot = document.getElementById('statusDot');
+    var txt = document.getElementById('statusText');
+    if (dot) dot.className = 'status-dot';
+    if (txt && txt.innerText.indexOf('Offline') !== -1) {
+        txt.innerText = 'Connected: Express';
+    }
+}
+
+function getOfflineAccounts() {
+    try { return JSON.parse(localStorage.getItem('st_local_accounts') || '{}'); } catch (e) { return {}; }
+}
+
+function saveOfflineAccount(name, email, password) {
+    try {
+        var map = getOfflineAccounts();
+        map[email] = { name: name, email: email, password: password, isVerified: true };
+        localStorage.setItem('st_local_accounts', JSON.stringify(map));
+    } catch (e) {}
+}
+
+// 1. LOGIN BUTTON (For Existing Users - Checks saved password and logs in directly)
 async function submitLoginAction() {
     const emailEl = document.getElementById('loginEmail') || document.getElementById('email');
     const passEl = document.getElementById('loginPassword') || document.getElementById('password');
     const errorMsg = document.getElementById('errorMsg');
 
-    const email = (emailEl ? emailEl.value : '').trim();
+    const email = (emailEl ? emailEl.value : '').trim().toLowerCase();
     const password = passEl ? passEl.value : '';
 
-    if (!email) { errorMsg.innerText = 'Please enter your registered email address.'; return; }
-    if (!email.includes('@')) { errorMsg.innerText = 'Please enter a valid email address.'; return; }
-    if (!password) { errorMsg.innerText = 'Please enter your password.'; return; }
+    if (!email) { errorMsg.style.color = '#ff6b6b'; errorMsg.innerText = 'Please enter your registered email address.'; return; }
+    if (!email.includes('@')) { errorMsg.style.color = '#ff6b6b'; errorMsg.innerText = 'Please enter a valid email address.'; return; }
+    if (!password) { errorMsg.style.color = '#ff6b6b'; errorMsg.innerText = 'Please enter your password.'; return; }
 
     errorMsg.innerText = 'Checking credentials...';
     errorMsg.style.color = '#6fd6df';
 
-    if (isBackendConnected) {
+    const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+    if (isHttp || isBackendConnected) {
         try {
             const resp = await fetch(`${API_BASE}/auth/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email, password })
             });
+            markBackendOnline();
             const data = await resp.json();
 
             if (data.success && data.token) {
@@ -2185,22 +2215,40 @@ async function submitLoginAction() {
                 errorMsg.style.color = '#ff6b6b';
                 return;
             }
-        } catch(e) {
+        } catch (e) {
             console.warn('Backend login error:', e);
+            if (isHttp) {
+                errorMsg.style.color = '#ff6b6b';
+                errorMsg.innerText = 'Server is waking up or unreachable. Please wait 3 seconds and tap Login again.';
+                return;
+            }
         }
     }
 
-    // Local fallback login
+    // Pure offline file:// fallback with real stored credential check
+    const offlineMap = getOfflineAccounts();
+    const acc = offlineMap[email];
+    if (!acc) {
+        errorMsg.style.color = '#ff6b6b';
+        errorMsg.innerText = 'No account found with this email. Please click "Sign In" to register first.';
+        return;
+    }
+    if (acc.password !== password) {
+        errorMsg.style.color = '#ff6b6b';
+        errorMsg.innerText = 'Incorrect password. Please check your password and try again.';
+        return;
+    }
+
     errorMsg.innerText = '';
-    currentUser = { name: email.split('@')[0], email, isVerified: true };
+    currentUser = { name: acc.name || email.split('@')[0], email, isVerified: true };
     localStorage.setItem('st_user', JSON.stringify(currentUser));
-    showToast('Login successful!');
+    showToast(`Welcome back, ${currentUser.name}!`);
     updateProfileUI();
     showFabs();
     showPage('dashboardPage');
 }
 
-// 2. SIGN IN / REGISTER BUTTON (For New / 1st Time Users - Sets password and logs in directly)
+// 2. SIGN IN / REGISTER BUTTON (For New Users - Creates persistent account & logs in directly)
 async function submitSignInAction() {
     const nameEl = document.getElementById('regName');
     const emailEl = document.getElementById('regEmail');
@@ -2209,18 +2257,18 @@ async function submitSignInAction() {
     const errorMsg = document.getElementById('errorMsg');
 
     const name = (nameEl ? nameEl.value : '').trim();
-    const email = (emailEl ? emailEl.value : '').trim();
+    const email = (emailEl ? emailEl.value : '').trim().toLowerCase();
     const password = passEl ? passEl.value : '';
     const confirmPassword = confirmPassEl ? confirmPassEl.value : '';
 
-    if (!name) { errorMsg.innerText = 'Please enter your Full Name.'; return; }
-    if (!email) { errorMsg.innerText = 'Please enter your email address.'; return; }
-    if (!email.includes('@')) { errorMsg.innerText = 'Please enter a valid email address.'; return; }
-    if (!password) { errorMsg.innerText = 'Please set your password.'; return; }
-    if (password.length < 4) { errorMsg.innerText = 'Password must be at least 4 characters long.'; return; }
+    if (!name) { errorMsg.style.color = '#ff6b6b'; errorMsg.innerText = 'Please enter your Full Name.'; return; }
+    if (!email) { errorMsg.style.color = '#ff6b6b'; errorMsg.innerText = 'Please enter your email address.'; return; }
+    if (!email.includes('@')) { errorMsg.style.color = '#ff6b6b'; errorMsg.innerText = 'Please enter a valid email address.'; return; }
+    if (!password) { errorMsg.style.color = '#ff6b6b'; errorMsg.innerText = 'Please set your password.'; return; }
+    if (password.length < 4) { errorMsg.style.color = '#ff6b6b'; errorMsg.innerText = 'Password must be at least 4 characters long.'; return; }
 
-    // Check Confirm Password matches
     if (!confirmPassword) {
+        errorMsg.style.color = '#ff6b6b';
         errorMsg.innerText = 'Please enter Confirm Password.';
         return;
     }
@@ -2233,13 +2281,15 @@ async function submitSignInAction() {
     errorMsg.innerText = 'Creating account and logging in...';
     errorMsg.style.color = '#6fd6df';
 
-    if (isBackendConnected) {
+    const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+    if (isHttp || isBackendConnected) {
         try {
             const resp = await fetch(`${API_BASE}/auth/register`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name, email, password, confirmPassword })
             });
+            markBackendOnline();
             const data = await resp.json();
 
             if (data.success && data.token) {
@@ -2247,6 +2297,8 @@ async function submitSignInAction() {
                 currentUser = data.user;
                 localStorage.setItem('st_token', authToken);
                 localStorage.setItem('st_user', JSON.stringify(currentUser));
+                const loginEmailEl = document.getElementById('loginEmail');
+                if (loginEmailEl) loginEmailEl.value = currentUser.email || email;
                 showToast(`Welcome to SmartTour, ${currentUser.name || 'Traveler'}!`);
                 errorMsg.innerText = '';
                 updateProfileUI();
@@ -2258,12 +2310,24 @@ async function submitSignInAction() {
                 errorMsg.style.color = '#ff6b6b';
                 return;
             }
-        } catch(e) {
+        } catch (e) {
             console.warn('Backend register error:', e);
+            if (isHttp) {
+                errorMsg.style.color = '#ff6b6b';
+                errorMsg.innerText = 'Server is waking up or unreachable. Please wait 3 seconds and tap Sign In again.';
+                return;
+            }
         }
     }
 
-    // Local fallback registration
+    // Pure offline file:// fallback registration
+    const offlineMap = getOfflineAccounts();
+    if (offlineMap[email]) {
+        errorMsg.style.color = '#ff6b6b';
+        errorMsg.innerText = 'An account with this email already exists. Please use Login instead.';
+        return;
+    }
+    saveOfflineAccount(name || email.split('@')[0], email, password);
     errorMsg.innerText = '';
     currentUser = { name: name || email.split('@')[0], email, isVerified: true };
     localStorage.setItem('st_user', JSON.stringify(currentUser));
@@ -2277,11 +2341,6 @@ async function submitSignInAction() {
 function submitSignIn() { submitLoginAction(); }
 function submitSignUp() { submitSignInAction(); }
 function validateLogin() { submitLoginAction(); }
-
-// Backward compatibility alias
-function validateLogin() {
-    submitSignIn();
-}
 
 // ============ OTP FLOW FUNCTIONS ============
 function openOtpModal(email, previewUrl) {
